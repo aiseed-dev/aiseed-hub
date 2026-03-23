@@ -249,7 +249,7 @@ Claude API の一時的なエラー時は、ユーザーに再試行してもら
 ```
 aiseed サーバー上のテンプレート指示:
 prompts/
-├── natural-farm/
+├── organic-farming/
 │   ├── system.md          # 農園サイト共通の構成指示
 │   ├── natural.md         # ナチュラルスタイル指示
 │   ├── modern.md          # モダンスタイル指示
@@ -274,7 +274,7 @@ prompts/
   "_aiseed": {
     "version": "1.0",
     "generator": "aiseed-hub-app",
-    "template": "natural-farm",
+    "template": "organic-farming",
     "style": "natural",
     "color_theme": "earth"
   },
@@ -344,7 +344,7 @@ prompts/
 ```json
 {
   "maker_id": "awa-farm",
-  "template": "natural-farm",
+  "template": "organic-farming",
   "style": "natural",
   "color_theme": "earth",
   "data": {
@@ -453,7 +453,7 @@ prompts/
 {
   "templates": [
     {
-      "id": "natural-farm",
+      "id": "organic-farming",
       "name": "農園・直売所",
       "icon": "🌿",
       "description": "自然農法・有機農業の農園サイト",

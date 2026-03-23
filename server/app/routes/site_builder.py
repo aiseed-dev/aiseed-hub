@@ -25,10 +25,10 @@ router = APIRouter(prefix="/sites")
 
 TEMPLATES = [
     {
-        "id": "natural-farm",
+        "id": "organic-farming",
         "name": "農園・直売所",
         "icon": "🌿",
-        "description": "自然農法・有機農業の農園サイト",
+        "description": "有機農業・農園の直売所サイト",
         "styles": [
             {"id": "natural", "name": "ナチュラル"},
             {"id": "modern", "name": "モダン"},

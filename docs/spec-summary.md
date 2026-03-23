@@ -60,7 +60,7 @@ AI（Claude）がサイトを自律生成する。フレームワーク依存な
 |---|---|
 | ✍️ 個人ブログ | `personal-blog` |
 | 💼 ポートフォリオ | `portfolio` |
-| 🌿 自然農法の農家 | `natural-farm` |
+| 🌿 農園・直売所 | `organic-farming` |
 | 🏢 企業ホームページ | `corporate` |
 | 🧗 クライミンググループ | `mirai-climbing` |
 
