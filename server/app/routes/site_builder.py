@@ -210,6 +210,34 @@ TEMPLATES = [
             {"key": "description", "label": "説明"},
         ],
     },
+    {
+        "id": "minpaku",
+        "name": "民泊・ゲストハウス",
+        "icon": "🏡",
+        "description": "古民家民泊・ゲストハウスのサイト",
+        "styles": [
+            {"id": "kominka", "name": "古民家"},
+            {"id": "modern", "name": "モダン"},
+            {"id": "natural", "name": "ナチュラル"},
+        ],
+        "color_themes": [
+            {"id": "wood", "name": "ウッド"},
+            {"id": "tatami", "name": "畳色"},
+            {"id": "indigo", "name": "藍色"},
+        ],
+        "fields": [
+            {"key": "name", "label": "宿名", "required": True},
+            {"key": "description", "label": "紹介文", "required": True},
+            {"key": "region", "label": "地域", "required": True},
+            {"key": "access", "label": "アクセス", "required": False},
+            {"key": "capacity", "label": "定員", "required": False},
+        ],
+        "item_fields": [
+            {"key": "name", "label": "部屋・プラン名"},
+            {"key": "price", "label": "料金（1泊）"},
+            {"key": "description", "label": "説明"},
+        ],
+    },
 ]
 
 
