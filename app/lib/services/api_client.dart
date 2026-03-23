@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:aiseed_hub/services/database_service.dart';
 
 class ApiClient {
   static const String baseUrl = 'https://hub.aiseed.jp/api/v1';
@@ -13,12 +14,20 @@ class ApiClient {
           receiveTimeout: const Duration(seconds: 10),
         ));
 
+  bool get isSignedIn => _sessionToken != null;
+
+  Future<void> restoreSession() async {
+    _sessionToken = await DatabaseService.getSession('session_token');
+  }
+
   void setSessionToken(String token) {
     _sessionToken = token;
+    DatabaseService.setSession('session_token', token);
   }
 
   void clearSessionToken() {
     _sessionToken = null;
+    DatabaseService.deleteSession('session_token');
   }
 
   Options get _authHeaders => Options(
@@ -35,6 +44,12 @@ class ApiClient {
       'id_token': idToken,
     });
     return response.data as Map<String, dynamic>;
+  }
+
+  Future<void> registerDeviceToken(String osType, String deviceToken) async {
+    await _dio.post('/auth/token',
+        data: {'os_type': osType, 'device_token': deviceToken},
+        options: _authHeaders);
   }
 
   // --- Feed ---

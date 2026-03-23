@@ -14,7 +14,15 @@ class Settings(BaseSettings):
     session_secret: str = "change-me"
     session_ttl_days: int = 90
 
+    # APNs (iOS push)
+    apns_key_path: str = ""
+    apns_key_id: str = ""
+    apns_team_id: str = ""
+    apns_bundle_id: str = "jp.aiseed.hub"
+
+    # FCM (Android push)
     fcm_service_account_path: str = ""
+    fcm_project_id: str = ""
 
     site_token_secret: str = "change-me"
 

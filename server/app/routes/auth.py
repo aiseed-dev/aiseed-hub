@@ -6,6 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_db
+from app.middleware.auth import get_current_follower
 from app.models.follower import Follower
 from app.services.auth_service import (
     generate_session_token,
@@ -19,6 +20,11 @@ router = APIRouter(prefix="/auth")
 class SignInRequest(BaseModel):
     provider: str  # "google" or "apple"
     id_token: str
+
+
+class DeviceTokenRequest(BaseModel):
+    os_type: str  # "ios" or "android"
+    device_token: str
 
 
 @router.post("/signin")
@@ -65,3 +71,22 @@ async def signin(body: SignInRequest, db: AsyncSession = Depends(get_db)):
         },
         "session_token": session_token,
     }
+
+
+@router.post("/token")
+async def register_device_token(
+    body: DeviceTokenRequest,
+    follower: Follower = Depends(get_current_follower),
+    db: AsyncSession = Depends(get_db),
+):
+    """Register or update device token for push notifications."""
+    if body.os_type not in ("ios", "android"):
+        raise HTTPException(status_code=400, detail={
+            "ok": False, "error": {"code": "INVALID_REQUEST", "message": "os_type は ios または android を指定してください"}
+        })
+
+    follower.device_token = body.device_token
+    follower.os_type = body.os_type
+    await db.commit()
+
+    return {"ok": True}

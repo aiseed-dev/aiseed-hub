@@ -56,7 +56,8 @@ CREATE TABLE followers (
   auth_sub      TEXT NOT NULL UNIQUE,
   display_name  TEXT,
   avatar_url    TEXT,
-  fcm_token     TEXT,
+  device_token  TEXT,
+  os_type       TEXT,
   created_at    TIMESTAMPTZ DEFAULT now()
 );
 

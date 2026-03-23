@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:aiseed_hub/screens/home_screen.dart';
 import 'package:aiseed_hub/screens/discover_screen.dart';
 import 'package:aiseed_hub/screens/notifications_screen.dart';
 import 'package:aiseed_hub/screens/settings_screen.dart';
 
 void main() {
-  runApp(const ProviderScope(child: AiseedHubApp()));
+  runApp(const AiseedHubApp());
 }
 
 class AiseedHubApp extends StatelessWidget {

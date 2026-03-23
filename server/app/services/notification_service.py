@@ -1,3 +1,4 @@
+import asyncio
 import logging
 
 from sqlalchemy import select
@@ -5,6 +6,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.follow import Follow
 from app.models.follower import Follower
+from app.services.apns_service import send_apns
+from app.services.fcm_service import send_fcm
 
 logger = logging.getLogger(__name__)
 
@@ -12,31 +15,31 @@ logger = logging.getLogger(__name__)
 async def send_push_to_followers(db: AsyncSession, maker_id: str, title: str, body: str, url: str | None = None) -> int:
     """Send push notification to all followers of a maker.
 
-    Returns the number of notifications sent.
+    Returns the number of notifications successfully sent.
     """
-    # Get all followers with FCM tokens
     q = (
-        select(Follower.fcm_token)
+        select(Follower.device_token, Follower.os_type)
         .join(Follow, Follow.follower_id == Follower.follower_id)
-        .where(Follow.maker_id == maker_id, Follower.fcm_token.isnot(None))
+        .where(Follow.maker_id == maker_id, Follower.device_token.isnot(None))
     )
     result = await db.execute(q)
-    tokens = [row[0] for row in result.all()]
+    rows = result.all()
 
-    if not tokens:
+    if not rows:
         return 0
 
-    # In production, use firebase_admin.messaging to send batch notifications
-    # For now, log the intent
-    logger.info("Sending push to %d followers of %s: %s", len(tokens), maker_id, title)
+    logger.info("Sending push to %d followers of %s: %s", len(rows), maker_id, title)
 
-    # TODO: Implement actual FCM sending
-    # from firebase_admin import messaging
-    # message = messaging.MulticastMessage(
-    #     notification=messaging.Notification(title=title, body=body),
-    #     data={"url": url} if url else None,
-    #     tokens=tokens,
-    # )
-    # response = messaging.send_each_for_multicast(message)
+    async def _send_one(device_token: str, os_type: str) -> bool:
+        if os_type == "ios":
+            return await send_apns(device_token, title, body, url)
+        elif os_type == "android":
+            return await send_fcm(device_token, title, body, url)
+        return False
 
-    return len(tokens)
+    tasks = [_send_one(token, os) for token, os in rows if os in ("ios", "android")]
+    results = await asyncio.gather(*tasks, return_exceptions=True)
+    sent = sum(1 for r in results if r is True)
+
+    logger.info("Push sent: %d/%d succeeded for %s", sent, len(tasks), maker_id)
+    return sent
