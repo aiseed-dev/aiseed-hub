@@ -106,7 +106,7 @@ class _BuildingScreenState extends State<BuildingScreen> {
                       child: CircularProgressIndicator(strokeWidth: 4),
                     ),
                     const SizedBox(height: 24),
-                    const Text('サイトを作成しています',
+                    const Text('AI と一緒にサイトを作っています',
                         style: TextStyle(fontSize: 20)),
                     const SizedBox(height: 16),
                     Text(

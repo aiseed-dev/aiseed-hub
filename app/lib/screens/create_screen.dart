@@ -66,7 +66,7 @@ class _CreateScreenState extends State<CreateScreen> {
               children: [
                 Icon(Icons.web, size: 64, color: Theme.of(context).colorScheme.primary),
                 const SizedBox(height: 16),
-                const Text('サインインしてサイトを作成', style: TextStyle(fontSize: 18)),
+                const Text('サインインして AI と一緒に作る', style: TextStyle(fontSize: 18)),
                 const SizedBox(height: 8),
                 Text(
                   '設定タブからサインインしてください',
@@ -98,13 +98,13 @@ class _CreateScreenState extends State<CreateScreen> {
               Icon(Icons.web, size: 80, color: Theme.of(context).colorScheme.primary),
               const SizedBox(height: 24),
               const Text(
-                'あなたのホームページを\n作りましょう',
+                'AI と一緒に\nホームページを作ろう',
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 12),
               Text(
-                'テンプレートを選んで\n情報を入力するだけ',
+                '写真を撮って情報を入力するだけ\nAI が一緒にサイトを作ります',
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.bodyMedium,
               ),
@@ -117,7 +117,7 @@ class _CreateScreenState extends State<CreateScreen> {
                   );
                 },
                 icon: const Icon(Icons.add),
-                label: const Text('サイトを作る'),
+                label: const Text('AI と一緒に作る'),
               ),
             ],
           ),
