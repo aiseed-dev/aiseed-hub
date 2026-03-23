@@ -181,7 +181,7 @@ class _PhotoScreenState extends State<PhotoScreen> {
                 child: Text('その他の写真', style: theme.textTheme.titleMedium),
               ),
               Text(
-                '${_galleryImages.length}/8',
+                '${_galleryImages.length}/20',
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
@@ -230,7 +230,7 @@ class _PhotoScreenState extends State<PhotoScreen> {
                       ),
                     ],
                   )),
-              if (_galleryImages.length < 8)
+              if (_galleryImages.length < 20)
                 GestureDetector(
                   onTap: () => _showImageSourceSheet(isHero: false),
                   child: Container(
