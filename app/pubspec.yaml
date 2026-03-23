@@ -1,5 +1,5 @@
 name: aiseed_hub
-description: aiseed hub - 作り手を応援するプラットフォーム
+description: aiseed cowork — AI と一緒に作る、はじめてのホームページ
 publish_to: 'none'
 version: 0.1.0+1
 
@@ -18,6 +18,7 @@ dependencies:
   fl_chart: ^0.68.0
   url_launcher: ^6.2.6
   cached_network_image: ^3.3.1
+  image_picker: ^1.1.2
 
 dev_dependencies:
   flutter_test:

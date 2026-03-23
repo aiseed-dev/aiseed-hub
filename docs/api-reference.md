@@ -12,7 +12,7 @@ aiseed hub API の全エンドポイント仕様です。
 
 ### サイトトークン（作り手向け）
 
-aiseed web creator から発行されるトークン。
+aiseed web cowork から発行されるトークン。
 
 ```
 Authorization: Bearer st_xxxxxxxxxxxxxxxx
@@ -404,6 +404,216 @@ https://awa-farm.pages.dev/?ref=qr&p=ninjin
       "published_at": "2026-03-18T09:00:00Z"
     }
   ]
+}
+```
+
+---
+
+## サイトビルダーエンドポイント
+
+認証: `Authorization: Bearer {session_token}`
+
+スマホ体験版サイトビルダーの API。詳細は [mobile-site-builder.md](mobile-site-builder.md) を参照。
+
+### `GET /sites/templates`
+
+利用可能なテンプレート一覧を取得。
+
+**レスポンス:**
+```json
+{
+  "templates": [
+    {
+      "id": "organic-farming",
+      "name": "農園・直売所",
+      "icon": "🌿",
+      "description": "有機農業・農園の直売所サイト",
+      "styles": [
+        {"id": "natural", "name": "ナチュラル"},
+        {"id": "modern", "name": "モダン"},
+        {"id": "retro", "name": "レトロ"}
+      ],
+      "color_themes": [
+        {"id": "earth", "name": "アースカラー"},
+        {"id": "green", "name": "グリーン"},
+        {"id": "blue", "name": "ブルー"}
+      ],
+      "fields": [
+        {"key": "name", "label": "農園名", "required": true},
+        {"key": "description", "label": "紹介文", "required": true},
+        {"key": "region", "label": "地域", "required": true}
+      ],
+      "item_fields": [
+        {"key": "name", "label": "商品名"},
+        {"key": "price", "label": "価格"},
+        {"key": "description", "label": "説明"}
+      ]
+    }
+  ]
+}
+```
+
+---
+
+### `POST /sites/build`
+
+サイト生成をリクエスト（非同期）。Claude で HTML を生成し、サーバーに公開する。
+10〜30 秒かかるため、即座に `build_id` を返し、完了は push 通知で伝える。
+
+**リクエスト:**
+```json
+{
+  "maker_id": "awa-farm",
+  "template": "organic-farming",
+  "style": "natural",
+  "color_theme": "earth",
+  "data": {
+    "basic": { "name": "阿波自然農園", "description": "...", "region": "..." },
+    "contact": { "..." : "..." },
+    "items": [...]
+  },
+  "images": ["img_abc123", "img_def456"]
+}
+```
+
+| フィールド | 型 | 必須 | 説明 |
+|---|---|---|---|
+| `maker_id` | string | ○ | サイト識別子 |
+| `template` | string | ○ | テンプレート ID |
+| `style` | string | ○ | スタイル ID |
+| `color_theme` | string | ○ | カラーテーマ ID |
+| `data` | object | ○ | サイトデータ |
+| `images` | string[] | | アップロード済み画像 ID 配列 |
+
+**レスポンス:**
+```json
+{
+  "ok": true,
+  "build_id": "build_abc123",
+  "status": "building"
+}
+```
+
+**エラー:** 409 `SITE_LIMIT` — 1 ユーザーにつき 1 サイトまで。
+
+**完了時の push 通知:**
+```json
+{
+  "type": "site_build_complete",
+  "build_id": "build_abc123",
+  "site_url": "https://sites.aiseed.jp/awa-farm/",
+  "pages": ["index.html", "products.html", "about.html"]
+}
+```
+
+---
+
+### `GET /sites/builds/{build_id}`
+
+ビルド状態を確認（push 通知が届かなかった場合のポーリング用）。
+
+**レスポンス:**
+```json
+{
+  "build_id": "build_abc123",
+  "status": "building",
+  "site_url": null,
+  "pages": null,
+  "error": null
+}
+```
+
+| `status` の値 | 説明 |
+|---|---|
+| `building` | 生成中 |
+| `complete` | 完了 |
+| `failed` | 失敗 |
+
+---
+
+### `POST /sites/images/upload`
+
+画像をアップロード。サーバー側で WebP 変換・リサイズ・EXIF 除去を行う。
+
+**リクエスト:** `multipart/form-data`
+
+| フィールド | 型 | 必須 | 説明 |
+|---|---|---|---|
+| `file` | binary | ○ | 画像ファイル（10MB 以下） |
+| `purpose` | string | | 用途: `hero` / `gallery` / `item`（デフォルト: `gallery`） |
+
+**レスポンス:**
+```json
+{
+  "ok": true,
+  "image_id": "img_abc123",
+  "url": "https://assets.aiseed.jp/uploads/awa-farm/img_abc123.webp",
+  "width": 1600,
+  "height": 1200
+}
+```
+
+---
+
+### `GET /sites/{maker_id}/data`
+
+サイトデータを取得（編集画面のデータ復元用）。
+
+**レスポンス:**
+```json
+{
+  "ok": true,
+  "maker_id": "awa-farm",
+  "template": "organic-farming",
+  "style": "natural",
+  "color_theme": "earth",
+  "data": { "basic": {...}, "items": [...] },
+  "site_url": "https://sites.aiseed.jp/awa-farm/"
+}
+```
+
+---
+
+### `PUT /sites/{maker_id}`
+
+既存サイトを更新（非同期）。毎回 Claude で全ページを再生成する。
+
+**リクエスト:** `POST /sites/build` と同じ形式。
+
+**レスポンス:** `POST /sites/build` と同じ（`build_id` を返し、完了は push 通知）。
+
+---
+
+### `DELETE /sites/{maker_id}`
+
+サイトを削除する。
+
+**レスポンス:**
+```json
+{ "ok": true }
+```
+
+---
+
+### `GET /sites/{maker_id}/export`
+
+PC 版 web cowork でインポートできる形式でサイトデータをエクスポート。
+
+**レスポンス:**
+```json
+{
+  "ok": true,
+  "site_data": {
+    "_aiseed": {
+      "version": "1.0",
+      "generator": "aiseed-hub-app",
+      "template": "organic-farming",
+      "style": "natural",
+      "color_theme": "earth"
+    },
+    "basic": { "..." : "..." },
+    "items": [...]
+  }
 }
 ```
 

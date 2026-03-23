@@ -43,3 +43,36 @@ async def send_push_to_followers(db: AsyncSession, maker_id: str, title: str, bo
 
     logger.info("Push sent: %d/%d succeeded for %s", sent, len(tasks), maker_id)
     return sent
+
+
+async def _send_push_to_follower(db: AsyncSession, follower_id: str, event_type: str, payload: dict) -> bool:
+    """Send a push notification to a specific follower (e.g. build completion)."""
+    result = await db.execute(
+        select(Follower.device_token, Follower.os_type)
+        .where(Follower.follower_id == follower_id, Follower.device_token.isnot(None))
+    )
+    row = result.one_or_none()
+    if not row:
+        return False
+
+    device_token, os_type = row
+    title = payload.get("title", "aiseed hub")
+    body = ""
+    url = None
+
+    if event_type == "site_build_complete":
+        title = "サイトが完成しました！"
+        body = "タップしてサイトを確認しましょう"
+        url = payload.get("site_url")
+    elif event_type == "site_build_failed":
+        title = "サイトの作成に失敗しました"
+        body = payload.get("error", "もう一度お試しください")
+
+    try:
+        if os_type == "ios":
+            return await send_apns(device_token, title, body, url)
+        elif os_type == "android":
+            return await send_fcm(device_token, title, body, url)
+    except Exception:
+        logger.exception("Failed to send push to follower %s", follower_id)
+    return False

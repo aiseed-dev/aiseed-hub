@@ -32,7 +32,7 @@ class RegisterRequest(BaseModel):
 async def register_site(body: RegisterRequest, db: AsyncSession = Depends(get_db)):
     """Register a new maker and issue a site token.
 
-    Called once from aiseed web creator during initial setup.
+    Called once from aiseed web cowork during initial setup.
     Returns the plaintext site_token (only shown once).
     """
     # Check if site_url already registered
@@ -122,7 +122,7 @@ async def sync_site(
     maker: Maker = Depends(get_current_maker),
     db: AsyncSession = Depends(get_db),
 ):
-    """Sync site data from aiseed web creator.
+    """Sync site data from aiseed web cowork.
 
     Uses a savepoint so partial failures roll back cleanly.
     """

@@ -26,6 +26,17 @@ class Settings(BaseSettings):
 
     site_token_secret: str = "change-me"
 
+    # Claude API (site builder)
+    anthropic_api_key: str = ""
+
+    # サイト公開ディレクトリ（nginx で静的配信）
+    sites_dir: str = "/var/www/aiseed-sites"
+    sites_base_url: str = "https://sites.aiseed.jp"
+
+    # 画像保存ディレクトリ
+    uploads_dir: str = "/var/www/aiseed-sites/uploads"
+    uploads_base_url: str = "https://sites.aiseed.jp/uploads"
+
     cors_allow_origin: str = "*"
 
     model_config = {"env_file": ".env", "env_file_encoding": "utf-8"}

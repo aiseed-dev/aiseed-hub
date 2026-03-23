@@ -1,4 +1,8 @@
+import 'dart:io';
+
 import 'package:dio/dio.dart';
+import 'package:aiseed_hub/models/site_build.dart';
+import 'package:aiseed_hub/models/site_template.dart';
 import 'package:aiseed_hub/services/database_service.dart';
 
 class ApiClient {
@@ -122,5 +126,99 @@ class ApiClient {
 
   Future<void> unfollow(String makerId) async {
     await _dio.delete('/follow/$makerId', options: _authHeaders);
+  }
+
+  // --- Site Builder ---
+
+  Future<List<SiteTemplate>> getTemplates() async {
+    final response = await _dio.get('/sites/templates');
+    final templates = response.data['templates'] as List;
+    return templates
+        .map((e) => SiteTemplate.fromJson(e as Map<String, dynamic>))
+        .toList();
+  }
+
+  Future<SiteBuildResult> buildSite({
+    required String makerId,
+    required String template,
+    required String style,
+    required String colorTheme,
+    required Map<String, dynamic> data,
+    List<String> images = const [],
+  }) async {
+    final response = await _dio.post(
+      '/sites/build',
+      data: {
+        'maker_id': makerId,
+        'template': template,
+        'style': style,
+        'color_theme': colorTheme,
+        'data': data,
+        'images': images,
+      },
+      options: _authHeaders,
+    );
+    return SiteBuildResult.fromJson(response.data as Map<String, dynamic>);
+  }
+
+  Future<SiteBuildResult> getBuildStatus(String buildId) async {
+    final response = await _dio.get(
+      '/sites/builds/$buildId',
+      options: _authHeaders,
+    );
+    return SiteBuildResult.fromJson(response.data as Map<String, dynamic>);
+  }
+
+  Future<SiteData?> getSiteData(String makerId) async {
+    try {
+      final response = await _dio.get(
+        '/sites/$makerId/data',
+        options: _authHeaders,
+      );
+      return SiteData.fromJson(response.data as Map<String, dynamic>);
+    } on DioException catch (e) {
+      if (e.response?.statusCode == 404) return null;
+      rethrow;
+    }
+  }
+
+  Future<SiteBuildResult> updateSite({
+    required String makerId,
+    required String template,
+    required String style,
+    required String colorTheme,
+    required Map<String, dynamic> data,
+    List<String> images = const [],
+  }) async {
+    final response = await _dio.put(
+      '/sites/$makerId',
+      data: {
+        'maker_id': makerId,
+        'template': template,
+        'style': style,
+        'color_theme': colorTheme,
+        'data': data,
+        'images': images,
+      },
+      options: _authHeaders,
+    );
+    return SiteBuildResult.fromJson(response.data as Map<String, dynamic>);
+  }
+
+  Future<void> deleteSite(String makerId) async {
+    await _dio.delete('/sites/$makerId', options: _authHeaders);
+  }
+
+  Future<ImageUploadResult> uploadImage(File file, {String purpose = 'gallery'}) async {
+    final formData = FormData.fromMap({
+      'file': await MultipartFile.fromFile(file.path),
+      'purpose': purpose,
+    });
+    final response = await _dio.post(
+      '/sites/images/upload',
+      data: formData,
+      options: _authHeaders,
+    );
+    return ImageUploadResult.fromJson(response.data as Map<String, dynamic>);
   }
 }

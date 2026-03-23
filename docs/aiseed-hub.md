@@ -2,11 +2,26 @@
 
 ## コンセプト
 
-aiseed hub は、aiseed web creator でホームページを作った人を **応援する** ためのプラットフォームです。
+ものづくりの人には、すでに **もの** がある。
+それをスマホで撮れば、AI と一緒にホームページを作れる。
+QR コードを貼れば、お客さんに届く。
+
+**ものがある → 撮る → AI と一緒にサイトができる → QR で届ける**
+
+aiseed は、AI と一緒にホームページを作る流れをスマホ 1 台で完結させるアプリです。
+
+### なぜ「もの」から始まるか
+
+- ものづくりの作り手は、商品・作品・畑・工房という **物理世界の資産** をすでに持っている
+- 写真に撮るだけで、AI と一緒にサイトを作れる — 文章やデザインの知識は不要
+- QR コードを商品タグや名刺に貼れば、そのまま宣伝になる
+- **AI と一緒に作って、写真を撮るだけで起業できる** — それが aiseed の目指す世界
+
+### 仕組み
 
 - **QR コード** → 個別サイトに直接アクセス（hub を経由しない）
 - **アクセス解析タグ** → 個別サイトに埋め込み、hub API にビーコン送信
-- **hub アプリ** → 作り手のフォロー・発見・通知に専念
+- **hub アプリ** → サイト作成・QR 生成・フォロー・通知に専念
 
 ### 2つの役割
 
@@ -91,7 +106,7 @@ hub を経由しないので、サイトが直接開く。
 
 ### 個別サイトへの埋め込み
 
-aiseed web creator のビルド時に、全ページの `</body>` 前に自動挿入:
+aiseed web cowork のビルド時に、全ページの `</body>` 前に自動挿入:
 
 ```html
 <script
@@ -135,7 +150,7 @@ Cookie 不要なのでバナー表示も不要。
 
 ### 作り手 (Maker)
 
-aiseed web creator でサイトを作った事業者・個人。
+aiseed web cowork でサイトを作った事業者・個人。
 
 ```json
 {
@@ -208,7 +223,7 @@ POST /api/v1/auth/signin
 
 ### 作り手認証（サイトトークン）
 
-aiseed web creator からのデータ同期に使用。
+aiseed web cowork からのデータ同期に使用。
 
 ```
 Authorization: Bearer {site_token}
@@ -554,7 +569,7 @@ QR コードの中身: `https://awa-farm.pages.dev/?ref=qr&p=ninjin`
 
 ---
 
-## aiseed web creator との連携
+## aiseed web cowork との連携
 
 ### hub 機能は全て選択制
 
@@ -1088,9 +1103,9 @@ server/
 ### サイトトークン
 
 - `POST /api/v1/sites/sync` 時に `Authorization: Bearer {site_token}` で認証
-- トークンは web creator の初回登録時に hub API から発行
+- トークンは web cowork の初回登録時に hub API から発行
 - DB にはトークンの bcrypt ハッシュのみ保存
-- トークン漏洩時は web creator から再発行可能
+- トークン漏洩時は web cowork から再発行可能
 
 ### セッショントークン
 
@@ -1302,7 +1317,7 @@ server/app/services/
 ```markdown
 # aiseed hub
 
-aiseed web creator で作られたサイトの作り手を応援するプラットフォーム。
+aiseed web cowork で作られたサイトの作り手を応援するプラットフォーム。
 
 ## アーキテクチャ
 

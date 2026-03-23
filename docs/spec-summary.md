@@ -1,9 +1,9 @@
-# aiseed web creator 仕様概要
+# aiseed web cowork 仕様概要
 
 ## 何をするツールか
 
-テンプレートを選んでデータを入力するだけで、HTML/CSS/JS の静的サイトを生成・公開できるデスクトップアプリ。
-AI（Claude）がサイトを自律生成する。フレームワーク依存なしの pure HTML 出力。
+AI と一緒にホームページを作るデスクトップアプリ。
+テンプレートを選んでデータを入力するだけで、AI（Claude）が HTML/CSS/JS の静的サイトを自律生成・公開する。フレームワーク依存なしの pure HTML 出力。
 
 ---
 
@@ -58,11 +58,14 @@ AI（Claude）がサイトを自律生成する。フレームワーク依存な
 
 | テンプレート | ID |
 |---|---|
-| ✍️ 個人ブログ | `personal-blog` |
-| 💼 ポートフォリオ | `portfolio` |
-| 🌿 自然農法の農家 | `natural-farm` |
-| 🏢 企業ホームページ | `corporate` |
-| 🧗 クライミンググループ | `mirai-climbing` |
+| 🌿 農園・直売所 | `organic-farming` |
+| 🌾 自然農法の暮らし | `natural-farming` |
+| ☕ カフェ・飲食店 | `cafe` |
+| 🍞 パン・焼き菓子 | `bakery` |
+| 🏺 陶芸・クラフト | `pottery` |
+| 🍯 養蜂・ハーブ | `honey-herbs` |
+| 🧵 体験教室・ワークショップ | `workshop` |
+| 🏡 民泊・ゲストハウス | `minpaku` |
 
 ---
 
@@ -162,14 +165,19 @@ Jinja2 テンプレート + site_data.json から生成。API 不使用。
 
 ---
 
-## SEO
+## SEO（最小限）
 
-- Google Analytics / GTM
-- meta description / keywords
-- OGP 画像
+QR コードが主な入口のため、検索流入向けの SEO は最小限とする。
+
 - favicon
-- 構造化データ（LocalBusiness 等）
-- ページ単位の noindex 設定
+- 基本的な OGP（タイトル・説明・画像）— SNS シェア用
+- `<title>` / `<meta description>` — 自動生成
+
+以下は **不要**（PC 版 web cowork に移行すれば設定可能）:
+- Google Analytics / GTM
+- 構造化データ
+- ページ単位の noindex
+- keywords メタタグ
 
 ---
 
@@ -177,7 +185,7 @@ Jinja2 テンプレート + site_data.json から生成。API 不使用。
 
 | 方式 | 用途 |
 |---|---|
-| **Cloudflare Pages** | 無料 CDN。推奨 |
+| **nginx 静的配信** | 自宅サーバー / VPS。推奨 |
 | **SSH (rsync)** | VPS、さくらサーバー等 |
 | **FTP** | レンタルサーバー |
 
@@ -235,7 +243,7 @@ output/
 | テンプレートエンジン | Jinja2 |
 | Markdown | markdown-it-py |
 | 画像 | digiKam + Pillow (WebP 変換) |
-| デプロイ | CF Pages API / rsync / ftplib |
+| デプロイ | ローカルファイル / rsync / ftplib |
 | 出力 | pure HTML/CSS/JS |
 
 ---

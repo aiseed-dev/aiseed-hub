@@ -1,27 +1,29 @@
-# aiseed hub
+# aiseed
 
-aiseed web creator でホームページを作った人を **応援する** ためのプラットフォームです。
+**AI と一緒に作る、はじめてのホームページ**
+
+ものづくりの人には、すでに「もの」がある。
+それをスマホで撮れば、AI が一緒にホームページを作ってくれる。
+QR コードを商品に貼れば、お客さんに届く。
+
+**ものがある → 撮る → AI と一緒にサイトができる → QR で届ける → 起業**
 
 ## 概要
 
 ```
-                    aiseed hub
-                        │
-            ┌───────────┴───────────┐
-            ▼                       ▼
-      作り手向け              フォロワー向け
-      (maker)                (follower)
-
-  アクセス解析を見る         作り手をフォロー
-  フォロワーに通知           新着情報を受け取る
-  QR コード生成              近くの作り手を発見
+  物理世界のもの        aiseed cowork アプリ    デジタル世界
+  ─────────────        ──────────────────     ──────────
+  手作り野菜            📷 撮影               ホームページ
+  焼きたてパン     →    🤖 AI と一緒に作る →   QR コード
+  陶芸作品              📱 スマホで完結        アクセス解析
 ```
 
-### 3 つの原則
+### 原則
 
+- **AI と一緒に作る** — 写真を撮るだけで AI がサイトを生成。デザインや文章の知識は不要
 - **QR は個別サイトへ直接** — hub を経由せず、サイトに直接アクセス
-- **アクセス解析でつながる** — Cookie 不使用・個人追跡なしの軽量解析
-- **作り手は無料** — aiseed でサイトを作れば hub に無料で掲載
+- **個人を追跡しない** — Cookie 不使用・IP 保存なしの軽量解析
+- **作り手は無料** — スマホだけで起業できる
 
 ## リポジトリ構成
 
@@ -116,6 +118,19 @@ flutter run
 | `DELETE` | `/api/v1/follow/{id}` | フォロー解除 |
 | `GET` | `/api/v1/feed` | フィード |
 
+### サイトビルダー（セッショントークン認証）
+
+| メソッド | パス | 説明 |
+|---|---|---|
+| `GET` | `/api/v1/sites/templates` | テンプレート一覧 |
+| `POST` | `/api/v1/sites/build` | サイト生成（非同期） |
+| `GET` | `/api/v1/sites/builds/{build_id}` | ビルド状態確認 |
+| `POST` | `/api/v1/sites/images/upload` | 画像アップロード |
+| `GET` | `/api/v1/sites/{maker_id}/data` | サイトデータ取得 |
+| `PUT` | `/api/v1/sites/{maker_id}` | サイト更新（非同期） |
+| `DELETE` | `/api/v1/sites/{maker_id}` | サイト削除 |
+| `GET` | `/api/v1/sites/{maker_id}/export` | PC 版エクスポート |
+
 ## 技術スタック
 
 | コンポーネント | 技術 |
@@ -126,9 +141,13 @@ flutter run
 | モバイルアプリ | Flutter (Dart) + Riverpod |
 | 認証 | Google Sign-In / Apple Sign-In |
 | プッシュ通知 | Firebase Cloud Messaging (FCM) |
+| サイト生成 AI | Claude API (Anthropic) |
+| サイトホスティング | nginx 静的配信（自宅サーバー / VPS） |
+| 画像処理 | Pillow (WebP 変換、リサイズ、EXIF 除去) |
 | アクセス解析 | a.js (< 2KB, Cookie 不使用) |
 | QR コード | qrcode (Python) |
 | リバースプロキシ | nginx |
+| CDN / DDoS 対策 | Cloudflare（前面のみ） |
 
 ## 環境変数
 
@@ -142,6 +161,10 @@ flutter run
 | `SESSION_SECRET` | セッショントークン署名用シークレット |
 | `SITE_TOKEN_SECRET` | サイトトークン生成用シークレット |
 | `FCM_SERVICE_ACCOUNT_PATH` | FCM サービスアカウント JSON パス |
+| `ANTHROPIC_API_KEY` | Claude API キー（サイト生成用） |
+| `SITES_DIR` | サイト公開ディレクトリ（nginx で静的配信） |
+| `SITES_BASE_URL` | サイトの公開 URL |
+| `UPLOADS_DIR` | 画像保存ディレクトリ |
 
 詳細は [server/.env.example](server/.env.example) を参照。
 
@@ -170,11 +193,19 @@ sudo ln -s /etc/nginx/sites-available/hub.aiseed.jp /etc/nginx/sites-enabled/
 sudo nginx -t && sudo systemctl reload nginx
 ```
 
+### Cloudflare（前面のみ）
+
+Cloudflare は CDN / DDoS 対策 / SSL 終端として前面に配置。
+サイトのホスティングやストレージには使わない。
+
 ## ドキュメント
 
 - [設計書](docs/aiseed-hub.md) — コンセプト・API 仕様・DB スキーマ・画面構成
 - [API リファレンス](docs/api-reference.md) — 全エンドポイントの詳細
 - [開発ガイド](docs/development.md) — 開発環境・コーディング規約・テスト
+- [サイトビルダー仕様](docs/mobile-site-builder.md) — スマホ体験版サイトビルダー
+- [PC 版 web cowork 仕様概要](docs/spec-summary.md) — デスクトップ版の概要
+- [実装方針](docs/implementation-plan.md) — フェーズ別の実装計画
 
 ## ライセンス
 
