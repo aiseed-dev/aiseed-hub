@@ -1,0 +1,92 @@
+import 'package:dio/dio.dart';
+
+class ApiClient {
+  static const String baseUrl = 'https://hub.aiseed.jp/api/v1';
+
+  final Dio _dio;
+  String? _sessionToken;
+
+  ApiClient()
+      : _dio = Dio(BaseOptions(
+          baseUrl: baseUrl,
+          connectTimeout: const Duration(seconds: 10),
+          receiveTimeout: const Duration(seconds: 10),
+        ));
+
+  void setSessionToken(String token) {
+    _sessionToken = token;
+  }
+
+  void clearSessionToken() {
+    _sessionToken = null;
+  }
+
+  Options get _authHeaders => Options(
+        headers: {
+          if (_sessionToken != null) 'Authorization': 'Bearer $_sessionToken',
+        },
+      );
+
+  // --- Auth ---
+
+  Future<Map<String, dynamic>> signIn(String provider, String idToken) async {
+    final response = await _dio.post('/auth/signin', data: {
+      'provider': provider,
+      'id_token': idToken,
+    });
+    return response.data as Map<String, dynamic>;
+  }
+
+  // --- Feed ---
+
+  Future<List<dynamic>> getFeed({int limit = 20, String? before}) async {
+    final response = await _dio.get(
+      '/feed',
+      queryParameters: {
+        'limit': limit,
+        if (before != null) 'before': before,
+      },
+      options: _authHeaders,
+    );
+    return (response.data['items'] as List<dynamic>?) ?? [];
+  }
+
+  // --- Discover ---
+
+  Future<List<dynamic>> discover({
+    String? region,
+    String? category,
+    String sort = 'recent',
+    int limit = 20,
+  }) async {
+    final response = await _dio.get('/discover', queryParameters: {
+      if (region != null) 'region': region,
+      if (category != null) 'category': category,
+      'sort': sort,
+      'limit': limit,
+    });
+    return response.data as List<dynamic>;
+  }
+
+  // --- Makers ---
+
+  Future<Map<String, dynamic>> getMaker(String makerId) async {
+    final response = await _dio.get('/makers/$makerId');
+    return response.data as Map<String, dynamic>;
+  }
+
+  Future<List<dynamic>> listMakers({int limit = 20}) async {
+    final response = await _dio.get('/makers', queryParameters: {'limit': limit});
+    return response.data as List<dynamic>;
+  }
+
+  // --- Follow ---
+
+  Future<void> follow(String makerId) async {
+    await _dio.post('/follow/$makerId', options: _authHeaders);
+  }
+
+  Future<void> unfollow(String makerId) async {
+    await _dio.delete('/follow/$makerId', options: _authHeaders);
+  }
+}

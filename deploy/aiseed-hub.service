@@ -1,0 +1,16 @@
+[Unit]
+Description=aiseed hub API server
+After=network.target postgresql.service
+
+[Service]
+Type=simple
+User=aiseed
+Group=aiseed
+WorkingDirectory=/opt/aiseed-hub/server
+EnvironmentFile=/opt/aiseed-hub/server/.env
+ExecStart=/opt/aiseed-hub/server/.venv/bin/uvicorn app.main:app --host 0.0.0.0 --port 8080
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

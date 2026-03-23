@@ -1,0 +1,13 @@
+{
+  "name": "aiseed-analytics",
+  "version": "1.0.0",
+  "description": "aiseed hub analytics script",
+  "private": true,
+  "scripts": {
+    "build": "terser src/a.js -o dist/a.js -c -m",
+    "size": "gzip -c dist/a.js | wc -c"
+  },
+  "devDependencies": {
+    "terser": "^5.31.0"
+  }
+}
