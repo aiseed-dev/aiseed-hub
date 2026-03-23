@@ -1,0 +1,181 @@
+# aiseed hub
+
+aiseed web creator でホームページを作った人を **応援する** ためのプラットフォームです。
+
+## 概要
+
+```
+                    aiseed hub
+                        │
+            ┌───────────┴───────────┐
+            ▼                       ▼
+      作り手向け              フォロワー向け
+      (maker)                (follower)
+
+  アクセス解析を見る         作り手をフォロー
+  フォロワーに通知           新着情報を受け取る
+  QR コード生成              近くの作り手を発見
+```
+
+### 3 つの原則
+
+- **QR は個別サイトへ直接** — hub を経由せず、サイトに直接アクセス
+- **アクセス解析でつながる** — Cookie 不使用・個人追跡なしの軽量解析
+- **作り手は無料** — aiseed でサイトを作れば hub に無料で掲載
+
+## リポジトリ構成
+
+```
+aiseed-hub/
+├── server/          # Python (FastAPI) API サーバー
+├── app/             # Flutter モバイルアプリ (iOS / Android)
+├── analytics/       # a.js アクセス解析スクリプト
+├── deploy/          # nginx / systemd 設定
+├── docs/            # 設計書
+└── docker-compose.yml
+```
+
+## クイックスタート
+
+### Docker で一括起動
+
+```bash
+docker compose up -d
+# → PostgreSQL (5432) + API サーバー (8080) + a.js 配信 (8081)
+```
+
+### 個別起動
+
+#### 1. データベース
+
+```bash
+# PostgreSQL を起動済みの前提
+createdb aiseed_hub
+psql aiseed_hub < server/schema.sql
+```
+
+#### 2. API サーバー
+
+```bash
+cd server
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env   # 環境変数を編集
+uvicorn app.main:app --reload --port 8080
+```
+
+サーバーが起動したら http://localhost:8080/docs で OpenAPI ドキュメントを確認できます。
+
+#### 3. アクセス解析スクリプト
+
+```bash
+cd analytics
+npm install
+npm run build          # dist/a.js に出力
+npm run size           # gzip サイズ確認（< 2KB 目標）
+```
+
+#### 4. Flutter アプリ
+
+```bash
+cd app
+flutter pub get
+flutter run
+```
+
+## API エンドポイント一覧
+
+### 公開（認証不要）
+
+| メソッド | パス | 説明 |
+|---|---|---|
+| `GET` | `/api/v1/ping` | 接続テスト |
+| `GET` | `/api/v1/makers` | 作り手一覧 |
+| `GET` | `/api/v1/makers/{id}` | 作り手プロフィール |
+| `GET` | `/api/v1/discover` | 作り手を発見 |
+| `POST` | `/api/v1/analytics/collect` | アクセス解析ビーコン受信 |
+| `POST` | `/api/v1/auth/signin` | Google / Apple サインイン |
+
+### 作り手向け（サイトトークン認証）
+
+| メソッド | パス | 説明 |
+|---|---|---|
+| `POST` | `/api/v1/makers/sync` | サイトデータ同期 |
+| `GET` | `/api/v1/analytics/{id}/summary` | アクセス解析サマリー |
+| `GET` | `/api/v1/analytics/{id}/realtime` | リアルタイム解析 |
+| `GET` | `/api/v1/makers/{id}/followers` | フォロワー統計 |
+| `POST` | `/api/v1/makers/{id}/notify` | フォロワーに通知 |
+| `GET` | `/api/v1/qr/{id}` | QR コード画像生成 |
+
+### フォロワー向け（セッショントークン認証）
+
+| メソッド | パス | 説明 |
+|---|---|---|
+| `POST` | `/api/v1/follow/{id}` | フォロー |
+| `DELETE` | `/api/v1/follow/{id}` | フォロー解除 |
+| `GET` | `/api/v1/feed` | フィード |
+
+## 技術スタック
+
+| コンポーネント | 技術 |
+|---|---|
+| API サーバー | Python 3.12 + FastAPI + SQLAlchemy (async) |
+| データベース | PostgreSQL 16 |
+| DB マイグレーション | Alembic |
+| モバイルアプリ | Flutter (Dart) + Riverpod |
+| 認証 | Google Sign-In / Apple Sign-In |
+| プッシュ通知 | Firebase Cloud Messaging (FCM) |
+| アクセス解析 | a.js (< 2KB, Cookie 不使用) |
+| QR コード | qrcode (Python) |
+| リバースプロキシ | nginx |
+
+## 環境変数
+
+`server/.env.example` を `server/.env` にコピーして編集してください。
+
+| 変数 | 説明 |
+|---|---|
+| `DATABASE_URL` | PostgreSQL 接続文字列 |
+| `GOOGLE_CLIENT_ID` | Google OAuth クライアント ID |
+| `APPLE_TEAM_ID` / `APPLE_KEY_ID` | Apple Sign-In 設定 |
+| `SESSION_SECRET` | セッショントークン署名用シークレット |
+| `SITE_TOKEN_SECRET` | サイトトークン生成用シークレット |
+| `FCM_SERVICE_ACCOUNT_PATH` | FCM サービスアカウント JSON パス |
+
+詳細は [server/.env.example](server/.env.example) を参照。
+
+## テスト
+
+```bash
+cd server
+pytest
+```
+
+## デプロイ
+
+### systemd
+
+```bash
+sudo cp deploy/aiseed-hub.service /etc/systemd/system/
+sudo systemctl enable aiseed-hub
+sudo systemctl start aiseed-hub
+```
+
+### nginx
+
+```bash
+sudo cp deploy/nginx.conf /etc/nginx/sites-available/hub.aiseed.jp
+sudo ln -s /etc/nginx/sites-available/hub.aiseed.jp /etc/nginx/sites-enabled/
+sudo nginx -t && sudo systemctl reload nginx
+```
+
+## ドキュメント
+
+- [設計書](docs/aiseed-hub.md) — コンセプト・API 仕様・DB スキーマ・画面構成
+- [API リファレンス](docs/api-reference.md) — 全エンドポイントの詳細
+- [開発ガイド](docs/development.md) — 開発環境・コーディング規約・テスト
+
+## ライセンス
+
+Private — All rights reserved.
