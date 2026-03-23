@@ -32,6 +32,7 @@ class _HomeScreenState extends State<HomeScreen> {
     await _api.restoreSession();
 
     if (!_api.isSignedIn) {
+      if (!mounted) return;
       setState(() {
         _loading = false;
         _items = [];
@@ -41,11 +42,13 @@ class _HomeScreenState extends State<HomeScreen> {
 
     try {
       final data = await _api.getFeed();
+      if (!mounted) return;
       setState(() {
         _items = data.map((e) => FeedItem.fromJson(e as Map<String, dynamic>)).toList();
         _loading = false;
       });
     } catch (e) {
+      if (!mounted) return;
       setState(() {
         _error = '読み込みに失敗しました';
         _loading = false;

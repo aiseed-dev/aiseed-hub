@@ -1,5 +1,7 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
+from slowapi import Limiter
+from slowapi.util import get_remote_address
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_db
@@ -9,6 +11,7 @@ from app.models.notification import Notification
 from app.services.notification_service import send_push_to_followers
 
 router = APIRouter()
+limiter = Limiter(key_func=get_remote_address)
 
 
 class NotifyRequest(BaseModel):
@@ -19,7 +22,9 @@ class NotifyRequest(BaseModel):
 
 
 @router.post("/makers/{maker_id}/notify")
+@limiter.limit("10/day")
 async def notify_followers(
+    request: Request,
     maker_id: str,
     body: NotifyRequest,
     maker: Maker = Depends(get_current_maker),

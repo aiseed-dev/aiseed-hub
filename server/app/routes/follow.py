@@ -11,6 +11,33 @@ from app.models.maker import Maker
 router = APIRouter(prefix="/follow")
 
 
+@router.get("")
+async def list_follows(
+    follower: Follower = Depends(get_current_follower),
+    db: AsyncSession = Depends(get_db),
+):
+    """List all maker_ids the current follower is following."""
+    result = await db.execute(
+        select(Follow.maker_id).where(Follow.follower_id == follower.follower_id)
+    )
+    maker_ids = [row[0] for row in result.all()]
+    return {"ok": True, "maker_ids": maker_ids}
+
+
+@router.get("/{maker_id}/status")
+async def follow_status(
+    maker_id: str,
+    follower: Follower = Depends(get_current_follower),
+    db: AsyncSession = Depends(get_db),
+):
+    """Check if the current follower is following a specific maker."""
+    result = await db.execute(
+        select(Follow).where(Follow.follower_id == follower.follower_id, Follow.maker_id == maker_id)
+    )
+    is_following = result.scalar_one_or_none() is not None
+    return {"ok": True, "following": is_following}
+
+
 @router.post("/{maker_id}")
 async def follow_maker(
     maker_id: str,

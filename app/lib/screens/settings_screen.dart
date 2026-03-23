@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:aiseed_hub/services/api_client.dart';
 import 'package:aiseed_hub/services/auth_service.dart';
 import 'package:aiseed_hub/services/database_service.dart';
+import 'package:aiseed_hub/services/push_service.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -25,6 +26,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Future<void> _restoreSession() async {
     await _api.restoreSession();
     final name = await DatabaseService.getSession('display_name');
+    if (!mounted) return;
     setState(() {
       _signedIn = _api.isSignedIn;
       _displayName = name;
@@ -43,6 +45,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
         _api.setSessionToken(token);
         await DatabaseService.setSession(
             'display_name', user['display_name'] as String? ?? '');
+
+        // Register device token for push notifications
+        await PushService.registerIfSignedIn();
+
+        if (!mounted) return;
         setState(() {
           _signedIn = true;
           _displayName = user['display_name'] as String?;
@@ -61,6 +68,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     await _auth.signOut();
     _api.clearSessionToken();
     await DatabaseService.clearAll();
+    if (!mounted) return;
     setState(() {
       _signedIn = false;
       _displayName = null;
