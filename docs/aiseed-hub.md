@@ -330,7 +330,7 @@ CORS ヘッダーで全 origin を許可（個別サイトのドメインは多�
   "_aiseed": {
     "version": "1.0",
     "generated": "2026-04-01T10:00:00+09:00",
-    "generator": "aiseed-web-creator"
+    "generator": "aiseed-web-cowork"
   },
   "site": {
     "url": "https://awa-farm.pages.dev",
@@ -1037,12 +1037,6 @@ flutter pub get
 flutter run
 ```
 
-### Docker（オプション）
-
-```bash
-docker compose up -d   # PostgreSQL + サーバー + a.js 配信
-```
-
 ---
 
 ## サーバー言語の選択
@@ -1092,7 +1086,6 @@ server/
 ├── alembic/               # DB マイグレーション
 ├── tests/
 ├── requirements.txt
-├── Dockerfile
 └── .env.example
 ```
 
