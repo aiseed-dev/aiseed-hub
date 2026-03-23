@@ -198,11 +198,8 @@ hub アプリ
 ▼
 aiseed サーバー
 │
-├─ 方式A: テンプレート + Jinja2（高速・無料）
-│   site_data → Jinja2 レンダリング → HTML
-│
-├─ 方式B: Claude API（高品質・コスト有）
-│   site_data → Claude → HTML
+│ Claude API（Batch）で HTML 生成
+│   site_data + テンプレート指示 → Claude → HTML
 │
 ▼
 Cloudflare Pages API でデプロイ
@@ -214,33 +211,44 @@ Cloudflare Pages API でデプロイ
 公開 URL を返す
 ```
 
-**推奨: 方式A（Jinja2）をメインにし、Claude は「こだわりモード」等で選択式に。**
+**方針: 本番デプロイは Claude バッチ生成に統一。**
 
-体験版は Jinja2 ベースの即時生成がコスト的にも速度的にも適している。
+Jinja2 テンプレートとの並列管理をやめ、生成方式を Claude に一本化する。
+Anthropic の余剰クォータで当面は無料運用が可能。
+インストール数が増えてコストが無視できなくなった段階で有料プランを導入し、
+Claude API コストを回収する。
 
-### テンプレートの共有
+### プレビューと本番の役割分担
 
-デスクトップ版の Jinja2 テンプレート（`_templates/*.j2`）をそのまま再利用する。
-テンプレートごとに数パターンのデザインを事前生成しておく。
+| フェーズ | 方式 | 用途 |
+|---|---|---|
+| プレビュー | Jinja2 テンプレート（即時） | アプリ内でデザイン確認。待たせない |
+| 本番デプロイ | Claude バッチ生成 | 高品質な HTML を生成してデプロイ |
+
+プレビューは簡易的な見た目確認のみ。
+本番サイトは Claude が site_data + スタイル指示をもとに HTML/CSS を生成する。
+
+### テンプレート指示（プロンプト）
+
+テンプレートごとにスタイル・構成を指示するプロンプトを管理する。
 
 ```
-aiseed サーバー上のテンプレート:
-templates/
+aiseed サーバー上のテンプレート指示:
+prompts/
 ├── natural-farm/
-│   ├── natural/         # ナチュラルスタイル
-│   │   ├── base.j2
-│   │   ├── index.j2
-│   │   └── style.css
-│   ├── modern/          # モダンスタイル
-│   │   ├── base.j2
-│   │   ├── index.j2
-│   │   └── style.css
-│   └── retro/
+│   ├── system.md          # 農園サイト共通の構成指示
+│   ├── natural.md         # ナチュラルスタイル指示
+│   ├── modern.md          # モダンスタイル指示
+│   └── retro.md
 ├── cafe/
-│   ├── warm/
-│   ├── minimal/
+│   ├── system.md
+│   ├── warm.md
+│   ├── minimal.md
 │   └── ...
 ```
+
+Jinja2 テンプレートはプレビュー用に簡易版を残すが、
+本番の HTML 品質は Claude 生成に依存する。
 
 ---
 
@@ -579,7 +587,7 @@ GET /api/v1/sites/{maker_id}/export
 | 既存仕様 | 体験版での使い方 |
 |---|---|
 | テンプレート JSON (`data_sections`) | 入力フォームの項目定義（簡略化して使用） |
-| Jinja2 テンプレート (`_templates/*.j2`) | サーバー側でのサイト生成エンジン |
+| Jinja2 テンプレート (`_templates/*.j2`) | プレビュー用。本番は Claude 生成 |
 | hub API (`/api/v1/sites/sync`) | ビルド時に自動で hub にデータ同期 |
 | a.js アクセス解析 | 全サイトに自動埋め込み |
 | feed.json | サイトごとに自動生成 |
@@ -591,13 +599,13 @@ GET /api/v1/sites/{maker_id}/export
 
 | デスクトップ版の機能 | 体験版での扱い |
 |---|---|
-| Claude Agent SDK 直接生成 | サーバー側 Jinja2 に置き換え |
+| Claude Agent SDK 直接生成 | サーバー側 Claude バッチ生成に置き換え |
 | digiKam 連携 | スマホカメラ / フォトライブラリ |
 | プラグインシステム | 固定機能のみ |
 | SSH / FTP デプロイ | aiseed CF アカウントのみ |
 | WordPress テーマ参照 | プリセットスタイルに置き換え |
 | SEO 詳細設定 | 自動設定（基本的な OGP 等） |
-| 静的ジェネレータモード切替 | 常に Jinja2 |
+| 静的ジェネレータモード切替 | 常に Claude バッチ生成 |
 | MCP Server | 不要（サーバー側で直接処理） |
 
 ---
@@ -623,7 +631,7 @@ GET /api/v1/sites/{maker_id}/export
 
 ### ビルド時間
 
-- Jinja2 テンプレート + 静的生成: **< 1秒**
+- Claude バッチ生成: **10〜30秒**（非同期。完了通知をアプリに push）
 - 画像アップロード: ユーザー操作時に事前アップロード済み
 - CF Pages デプロイ: **5〜15秒**
-- 合計: **ユーザー体感 10〜20秒**
+- 合計: **ユーザー体感 20〜60秒**（バックグラウンド処理 + push 通知で待たせない）
