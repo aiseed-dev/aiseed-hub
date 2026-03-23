@@ -22,9 +22,9 @@ hub にコンテンツが増える + アクセス解析も動く
 | 項目 | デスクトップ版 (web creator) | スマホ体験版 (hub アプリ内) |
 |------|---|---|
 | プラットフォーム | Flet (Python) デスクトップアプリ | Flutter モバイルアプリ (hub 内) |
-| サイト生成 | Claude Agent SDK / Jinja2 | サーバー側で生成（後述） |
+| サイト生成 | Claude Agent SDK / Jinja2 | サーバー側 Claude バッチ生成 |
 | デプロイ先 | ユーザーの CF アカウント / SSH / FTP | aiseed 管理の CF Pages アカウント |
-| ドメイン | `{任意}.pages.dev` | `{maker_id}.aiseed-sites.pages.dev` 等 |
+| ドメイン | `{任意}.pages.dev` | `sites.aiseed.jp/{maker_id}/` |
 | テンプレート | JSON でフル定義、自由度高 | プリセットから選ぶだけ、簡易 |
 | 画像 | digiKam 連携、WebP 変換 | スマホカメラ / フォトライブラリ |
 | プラグイン | 自由に追加可能 | 固定（ブログのみ等） |
@@ -139,44 +139,57 @@ hub アプリ → 作り手タブ → 「サイトを作る」ボタン
 │  🟢 グリーン               │
 │  🔵 ブルー                │
 │                          │
-│      [プレビュー]          │
 │      [公開する →]          │
 └─────────────────────────┘
 ```
 
-### 6. 生成 & デプロイ
+### 6. 生成リクエスト
 
 ```
 ┌─────────────────────────┐
 │                          │
-│       🔄 生成中...        │
-│                          │
 │  サイトを作成しています     │
-│  ████████░░ 80%          │
 │                          │
-│  ✅ テンプレート適用        │
-│  ✅ 画像最適化             │
-│  🔄 HTML 生成中           │
-│  ○ デプロイ                │
+│  完成したら通知で          │
+│  お知らせします 🔔         │
+│                          │
+│  このまま待つことも        │
+│  アプリを閉じることも      │
+│  できます                 │
 │                          │
 └─────────────────────────┘
 ```
 
-### 7. 完成
+Claude バッチ生成 + CF デプロイは非同期。
+ユーザーはアプリを閉じても push 通知で完了を知れる。
+
+### 7. 完成（push 通知 → タップで表示）
 
 ```
 ┌─────────────────────────┐
 │                          │
 │       🎉 公開しました！    │
 │                          │
-│  https://awa-farm        │
-│    .aiseed-sites         │
-│    .pages.dev            │
+│  https://sites.aiseed.jp │
+│    /awa-farm/            │
 │                          │
 │  [サイトを見る]            │
 │  [QR コードを作る]         │
 │  [編集する]               │
 │  [SNS でシェア]           │
+│                          │
+└─────────────────────────┘
+```
+
+### 生成失敗時
+
+```
+┌─────────────────────────┐
+│                          │
+│  サイトの作成に            │
+│  失敗しました              │
+│                          │
+│  [もう一度試す]            │
 │                          │
 └─────────────────────────┘
 ```
@@ -211,9 +224,10 @@ Cloudflare Pages API でデプロイ
 公開 URL を返す
 ```
 
-**方針: 本番デプロイは Claude バッチ生成に統一。**
+**方針: Claude バッチ生成に統一。プレビューなし。**
 
-Jinja2 テンプレートとの並列管理をやめ、生成方式を Claude に一本化する。
+Jinja2 テンプレートは使わず、生成方式を Claude に一本化する。
+プレビューも設けない（テンプレート選択 + スタイル選択の画面で十分イメージできる）。
 Anthropic の余剰クォータで当面は無料運用が可能。
 
 利用者が増えて生成コストが無視できなくなった段階では、
@@ -222,15 +236,10 @@ PC 版ではユーザー自身の Claude API キーと CF アカウントを使�
 aiseed 側のコストは発生しない。
 体験版は「入口」として無料を維持し、本格運用は PC 版に誘導する。
 
-### プレビューと本番の役割分担
+### 生成失敗時
 
-| フェーズ | 方式 | 用途 |
-|---|---|---|
-| プレビュー | Jinja2 テンプレート（即時） | アプリ内でデザイン確認。待たせない |
-| 本番デプロイ | Claude バッチ生成 | 高品質な HTML を生成してデプロイ |
-
-プレビューは簡易的な見た目確認のみ。
-本番サイトは Claude が site_data + スタイル指示をもとに HTML/CSS を生成する。
+Claude API の一時的なエラー時は、ユーザーに再試行してもらう。
+サーバー側でのフォールバック生成は行わない（Jinja2 等の別方式を保守しない）。
 
 ### テンプレート指示（プロンプト）
 
@@ -250,9 +259,6 @@ prompts/
 │   ├── minimal.md
 │   └── ...
 ```
-
-Jinja2 テンプレートはプレビュー用に簡易版を残すが、
-本番の HTML 品質は Claude 生成に依存する。
 
 ---
 
@@ -317,11 +323,19 @@ Jinja2 テンプレートはプレビュー用に簡易版を残すが、
 
 ---
 
+## 制約
+
+- **1ユーザーにつき1サイト** まで作成可能
+- 2つ目のサイトが必要な場合は PC 版 web creator への移行を案内
+
+---
+
 ## API エンドポイント（追加分）
 
 ### `POST /api/v1/sites/build`
 
-サイトを生成してデプロイする。
+サイト生成をリクエストする（非同期）。Claude バッチ生成 + CF デプロイに
+20〜60秒かかるため、即座に `build_id` を返し、完了は push 通知で伝える。
 
 **Headers:** `Authorization: Bearer {session_token}`
 
@@ -341,14 +355,45 @@ Jinja2 テンプレートはプレビュー用に簡易版を残すが、
 }
 ```
 
-**Response:**
+**Response (即座に返す):**
 ```json
 {
   "ok": true,
-  "site_url": "https://awa-farm.aiseed-sites.pages.dev",
-  "maker_id": "awa-farm",
   "build_id": "build_abc123",
+  "status": "building"
+}
+```
+
+**完了時の push 通知ペイロード:**
+```json
+{
+  "type": "site_build_complete",
+  "build_id": "build_abc123",
+  "site_url": "https://sites.aiseed.jp/awa-farm/",
   "pages": ["index.html", "products.html", "about.html"]
+}
+```
+
+**失敗時の push 通知ペイロード:**
+```json
+{
+  "type": "site_build_failed",
+  "build_id": "build_abc123",
+  "error": "生成に失敗しました。もう一度お試しください。"
+}
+```
+
+### `GET /api/v1/sites/builds/{build_id}`
+
+ビルド状態を確認する（push 通知が届かなかった場合のポーリング用）。
+
+**Response:**
+```json
+{
+  "build_id": "build_abc123",
+  "status": "building" | "complete" | "failed",
+  "site_url": "https://sites.aiseed.jp/awa-farm/",
+  "error": null
 }
 ```
 
@@ -380,21 +425,13 @@ Jinja2 テンプレートはプレビュー用に簡易版を残すが、
 
 ### `PUT /api/v1/sites/{maker_id}`
 
-既存サイトを更新する。
+既存サイトを更新する（非同期）。毎回 Claude で全ページを再生成する。
 
 **Headers:** `Authorization: Bearer {session_token}`
 
 **Request:** `POST /api/v1/sites/build` と同じ形式
 
-**Response:**
-```json
-{
-  "ok": true,
-  "site_url": "https://awa-farm.aiseed-sites.pages.dev",
-  "build_id": "build_def456",
-  "updated_pages": ["index.html", "products.html"]
-}
-```
+**Response:** `POST /api/v1/sites/build` と同じ（`build_id` を返し、完了は push 通知）
 
 ### `GET /api/v1/sites/{maker_id}/data`
 
@@ -448,22 +485,8 @@ Jinja2 テンプレートはプレビュー用に簡易版を残すが、
 
 ### aiseed 管理アカウントでの運用
 
-体験版サイトは全て aiseed が管理する1つの Cloudflare アカウントにデプロイ。
-
-```
-aiseed の CF アカウント
-├── awa-farm (Pages プロジェクト)
-│   └── awa-farm.aiseed-sites.pages.dev
-├── tanaka-design (Pages プロジェクト)
-│   └── tanaka-design.aiseed-sites.pages.dev
-└── ...
-```
-
-**注意:**
-- CF Pages の無料プランには制限あり（プロジェクト数等）
-- 有料プランへの移行やサブドメイン戦略を検討する必要あり
-
-### 代替案: 1プロジェクト + パスベース
+体験版サイトは全て aiseed が管理する1つの Cloudflare Pages プロジェクトにデプロイ。
+1プロジェクト + パスベースで、CF のプロジェクト数制限を回避する。
 
 ```
 aiseed-sites (1つの Pages プロジェクト)
@@ -472,10 +495,11 @@ aiseed-sites (1つの Pages プロジェクト)
 ├── /tanaka-design/index.html
 └── ...
 
-URL: https://aiseed-sites.pages.dev/awa-farm/
+URL: https://sites.aiseed.jp/awa-farm/
+     https://sites.aiseed.jp/tanaka-design/
 ```
 
-プロジェクト数の制限を回避できるが、URL が長くなる。
+カスタムドメイン `sites.aiseed.jp` を Pages プロジェクトに紐付ける。
 
 ### a.js 自動埋め込み
 
@@ -496,7 +520,7 @@ hub 連携は体験版では強制（オプトアウト不可）。
 {
   "_aiseed": { "version": "1.0", "generator": "aiseed-hub-app" },
   "site": {
-    "url": "https://awa-farm.aiseed-sites.pages.dev",
+    "url": "https://sites.aiseed.jp/awa-farm/",
     "name": "阿波自然農園",
     "description": "自然農法で育てた野菜を直売しています"
   },
@@ -505,7 +529,7 @@ hub 連携は体験版では強制（オプトアウト不可）。
       "type": "product",
       "name": "黒田五寸人参",
       "price": "¥400/袋",
-      "url": "https://awa-farm.aiseed-sites.pages.dev/products.html"
+      "url": "https://sites.aiseed.jp/awa-farm//products.html"
     }
   ],
   "updated_at": "2026-03-23T10:00:00+09:00"
@@ -610,7 +634,7 @@ GET /api/v1/sites/{maker_id}/export
 | 既存仕様 | 体験版での使い方 |
 |---|---|
 | テンプレート JSON (`data_sections`) | 入力フォームの項目定義（簡略化して使用） |
-| Jinja2 テンプレート (`_templates/*.j2`) | プレビュー用。本番は Claude 生成 |
+| Claude API | サーバー側バッチ生成で HTML を出力 |
 | hub API (`/api/v1/sites/sync`) | ビルド時に自動で hub にデータ同期 |
 | a.js アクセス解析 | 全サイトに自動埋め込み |
 | feed.json | サイトごとに自動生成 |
@@ -642,19 +666,16 @@ GET /api/v1/sites/{maker_id}/export
 
 推奨: R2 に画像を保存し、Pages からは相対パスで参照。
 
-### サブドメイン vs パスベース
+### URL 方式
 
-| 方式 | URL | メリット | デメリット |
-|---|---|---|---|
-| プロジェクト別 | `awa-farm.pages.dev` | きれい | CF 制限あり |
-| 1プロジェクト+パス | `sites.aiseed.jp/awa-farm/` | 制限なし | URL が長い |
-| ワイルドカードサブドメイン | `awa-farm.aiseed.jp` | きれい、制限なし | DNS + Workers 必要 |
+1プロジェクト + パスベースを採用: `sites.aiseed.jp/{maker_id}/`
 
-推奨: ワイルドカードサブドメイン `{maker_id}.aiseed.jp`（将来的に独自ドメインへの移行も容易）
+シンプルで CF のプロジェクト数制限を気にする必要がない。
+PC 版に移行すれば独自ドメインを使えるので、体験版の URL の長さは許容範囲。
 
 ### ビルド時間
 
-- Claude バッチ生成: **10〜30秒**（非同期。完了通知をアプリに push）
+- Claude バッチ生成: **10〜30秒**
 - 画像アップロード: ユーザー操作時に事前アップロード済み
 - CF Pages デプロイ: **5〜15秒**
-- 合計: **ユーザー体感 20〜60秒**（バックグラウンド処理 + push 通知で待たせない）
+- 合計: **15〜45秒**（非同期処理。push 通知で完了を伝える）
