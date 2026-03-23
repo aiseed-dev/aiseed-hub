@@ -10,7 +10,7 @@ from slowapi.util import get_remote_address
 from app.config import settings
 from app.database import engine
 from app.models.base import Base
-from app.routes import analytics, auth, discover, feed, follow, makers, notify, ping, qr, sites
+from app.routes import analytics, auth, discover, feed, follow, makers, notify, ping, qr, site_builder, sites
 
 
 @asynccontextmanager
@@ -65,3 +65,4 @@ app.include_router(feed.router, prefix="/api/v1", tags=["feed"])
 app.include_router(discover.router, prefix="/api/v1", tags=["discover"])
 app.include_router(qr.router, prefix="/api/v1", tags=["qr"])
 app.include_router(notify.router, prefix="/api/v1", tags=["notify"])
+app.include_router(site_builder.router, prefix="/api/v1", tags=["site-builder"])

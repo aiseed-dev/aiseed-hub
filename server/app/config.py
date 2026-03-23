@@ -26,6 +26,14 @@ class Settings(BaseSettings):
 
     site_token_secret: str = "change-me"
 
+    # Claude API (site builder)
+    anthropic_api_key: str = ""
+
+    # Cloudflare (site builder deploy)
+    cf_account_id: str = ""
+    cf_api_token: str = ""
+    cf_pages_project: str = "aiseed-sites"
+
     cors_allow_origin: str = "*"
 
     model_config = {"env_file": ".env", "env_file_encoding": "utf-8"}

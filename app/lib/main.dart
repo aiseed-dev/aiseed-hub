@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:aiseed_hub/screens/home_screen.dart';
 import 'package:aiseed_hub/screens/discover_screen.dart';
+import 'package:aiseed_hub/screens/create_screen.dart';
 import 'package:aiseed_hub/screens/notifications_screen.dart';
 import 'package:aiseed_hub/screens/settings_screen.dart';
 
@@ -37,6 +38,7 @@ class _MainScreenState extends State<MainScreen> {
   static const List<Widget> _screens = [
     HomeScreen(),
     DiscoverScreen(),
+    CreateScreen(),
     NotificationsScreen(),
     SettingsScreen(),
   ];
@@ -62,6 +64,11 @@ class _MainScreenState extends State<MainScreen> {
             icon: Icon(Icons.explore_outlined),
             selectedIcon: Icon(Icons.explore),
             label: '発見',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.web_outlined),
+            selectedIcon: Icon(Icons.web),
+            label: '作る',
           ),
           NavigationDestination(
             icon: Icon(Icons.notifications_outlined),
