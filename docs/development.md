@@ -285,7 +285,7 @@ sudo cp deploy/aiseed-hub.service /etc/systemd/system/
 sudo systemctl enable --now aiseed-hub
 ```
 
-2. **nginx 設定** — HTTPS 終端 + リバースプロキシ
+2. **nginx 設定** — リバースプロキシ + 静的サイト配信
 
 ```bash
 sudo cp deploy/nginx.conf /etc/nginx/sites-available/hub.aiseed.jp
@@ -293,11 +293,15 @@ sudo ln -s /etc/nginx/sites-available/hub.aiseed.jp /etc/nginx/sites-enabled/
 sudo nginx -t && sudo systemctl reload nginx
 ```
 
-3. **SSL 証明書** — Let's Encrypt
+3. **Cloudflare（前面）** — CDN / DDoS 対策 / SSL 終端
 
-```bash
-sudo certbot --nginx -d hub.aiseed.jp
-```
+Cloudflare はリバースプロキシとして前面に配置するのみ。
+サイトのホスティングやストレージには使わない。
+
+- Cloudflare DNS でドメインを管理（プロキシモード: オン）
+- SSL モード: Full (Strict)
+- オリジンサーバーの IP を隠蔽
+- キャッシュで静的ファイルの配信を高速化
 
 ### Docker
 

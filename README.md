@@ -147,6 +147,7 @@ flutter run
 | アクセス解析 | a.js (< 2KB, Cookie 不使用) |
 | QR コード | qrcode (Python) |
 | リバースプロキシ | nginx |
+| CDN / DDoS 対策 | Cloudflare（前面のみ） |
 
 ## 環境変数
 
@@ -191,6 +192,11 @@ sudo cp deploy/nginx.conf /etc/nginx/sites-available/hub.aiseed.jp
 sudo ln -s /etc/nginx/sites-available/hub.aiseed.jp /etc/nginx/sites-enabled/
 sudo nginx -t && sudo systemctl reload nginx
 ```
+
+### Cloudflare（前面のみ）
+
+Cloudflare は CDN / DDoS 対策 / SSL 終端として前面に配置。
+サイトのホスティングやストレージには使わない。
 
 ## ドキュメント
 
