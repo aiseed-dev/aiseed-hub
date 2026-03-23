@@ -457,8 +457,8 @@ https://awa-farm.pages.dev/?ref=qr&p=ninjin
 
 ### `POST /sites/build`
 
-サイト生成をリクエスト（非同期）。Claude で HTML を生成し、Cloudflare Pages にデプロイする。
-20〜60 秒かかるため、即座に `build_id` を返し、完了は push 通知で伝える。
+サイト生成をリクエスト（非同期）。Claude で HTML を生成し、サーバーに公開する。
+10〜30 秒かかるため、即座に `build_id` を返し、完了は push 通知で伝える。
 
 **リクエスト:**
 ```json

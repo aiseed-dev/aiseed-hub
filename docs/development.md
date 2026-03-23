@@ -130,7 +130,7 @@ server/
 │   │   ├── apns_service.py          # APNs HTTP/2 送信
 │   │   ├── fcm_service.py           # FCM HTTP v1 API 送信
 │   │   ├── image_service.py         # 画像処理（WebP 変換・リサイズ・EXIF 除去）
-│   │   └── site_builder_service.py  # Claude HTML 生成 + CF Pages デプロイ
+│   │   └── site_builder_service.py  # Claude HTML 生成 + ローカルファイル公開
 │   └── middleware/
 │       └── auth.py          # Bearer トークン検証
 ├── prompts/                 # テンプレート別 Claude プロンプト

@@ -15,7 +15,7 @@ QR コードを商品タグや名刺に貼れば、そのまま宣伝になり�
 ▼
 aiseed アプリ
 │
-│ 🤖 Claude が HTML 生成 → CF Pages にデプロイ
+│ 🤖 Claude が HTML 生成 → サーバーに公開
 │ 📊 a.js 自動埋め込み
 ▼
 ホームページ公開 + QR コード生成
@@ -27,12 +27,12 @@ aiseed アプリ
 |------|---|---|
 | プラットフォーム | Flet (Python) デスクトップアプリ | Flutter モバイルアプリ (hub 内) |
 | サイト生成 | Claude Agent SDK / Jinja2 | サーバー側 Claude バッチ生成 |
-| デプロイ先 | ユーザーの CF アカウント / SSH / FTP | aiseed 管理の CF Pages アカウント |
-| ドメイン | `{任意}.pages.dev` | `sites.aiseed.jp/{maker_id}/` |
+| デプロイ先 | ユーザーの CF / SSH / FTP | aiseed サーバー（nginx 静的配信） |
+| ドメイン | 任意 | `sites.aiseed.jp/{maker_id}/` |
 | テンプレート | JSON でフル定義、自由度高 | プリセットから選ぶだけ、簡易 |
-| 画像 | digiKam 連携、WebP 変換 | スマホカメラ / フォトライブラリ |
+| 画像 | digiKam 連携、WebP 変換 | スマホカメラ撮影 / フォトライブラリ |
 | プラグイン | 自由に追加可能 | 固定（ブログのみ等） |
-| 料金 | 無料（ユーザーが CF アカウント用意） | 無料（aiseed が CF アカウント管理） |
+| 料金 | 無料（ユーザーが自分で環境用意） | 無料（aiseed サーバーで運用） |
 | hub 連携 | オプトイン（選択制） | 自動（a.js 自動埋め込み） |
 
 ---
@@ -124,7 +124,7 @@ hub アプリ → 作り手タブ → 「サイトを作る」ボタン
 - メイン写真 1 枚 + ギャラリー写真 最大 20 枚
 - 写真の削除・差し替えが可能
 - アップロード時に自動で WebP 変換 + リサイズ（max 1600px）+ EXIF 除去
-- Cloudflare R2 or Pages のアセットとして保存
+- サーバーのローカルファイルシステムに保存（nginx で配信）
 
 ### 5. デザイン選択
 
@@ -223,7 +223,7 @@ aiseed サーバー
 │   site_data + テンプレート指示 → Claude → HTML
 │
 ▼
-Cloudflare Pages API でデプロイ
+ローカルファイルシステムに書き出し（nginx で配信）
 │
 ├─ a.js 自動埋め込み（全ページ）
 ├─ feed.json 自動生成
@@ -240,7 +240,7 @@ Anthropic の余剰クォータで当面は無料運用が可能。
 
 利用者が増えて生成コストが無視できなくなった段階では、
 有料プランではなく **PC 版 web creator への移行を推奨** する。
-PC 版ではユーザー自身の Claude API キーと CF アカウントを使うため、
+PC 版ではユーザー自身の Claude API キーと自前のサーバーを使うため、
 aiseed 側のコストは発生しない。
 体験版は「入口」として無料を維持し、本格運用は PC 版に誘導する。
 
@@ -489,25 +489,35 @@ prompts/
 
 ---
 
-## Cloudflare Pages 管理
+## サイトホスティング（自宅サーバー / VPS）
 
-### aiseed 管理アカウントでの運用
+### ローカルファイルシステム + nginx
 
-体験版サイトは全て aiseed が管理する1つの Cloudflare Pages プロジェクトにデプロイ。
-1プロジェクト + パスベースで、CF のプロジェクト数制限を回避する。
+体験版サイトは aiseed サーバーのローカルファイルシステムに書き出し、nginx で静的配信する。
+クラウドサービスは使わない。
 
 ```
-aiseed-sites (1つの Pages プロジェクト)
-├── /awa-farm/index.html
-├── /awa-farm/products.html
-├── /tanaka-design/index.html
-└── ...
+/var/www/aiseed-sites/
+├── awa-farm/
+│   ├── index.html
+│   ├── products.html
+│   ├── about.html
+│   └── feed.json
+├── tanaka-pottery/
+│   ├── index.html
+│   └── ...
+└── uploads/
+    ├── awa-farm/
+    │   ├── img_abc123.webp
+    │   └── img_def456.webp
+    └── tanaka-pottery/
+        └── ...
 
 URL: https://sites.aiseed.jp/awa-farm/
-     https://sites.aiseed.jp/tanaka-design/
+     https://sites.aiseed.jp/tanaka-pottery/
 ```
 
-カスタムドメイン `sites.aiseed.jp` を Pages プロジェクトに紐付ける。
+nginx で `sites.aiseed.jp` を静的ファイルのルートに設定する。
 
 ### a.js 自動埋め込み
 
@@ -618,7 +628,7 @@ hub 連携は体験版では強制（オプトアウト不可）。
 ▼
 デスクトップ版で編集
 ├── 自分の Claude API キーで生成（aiseed のコスト不要）
-├── 自分の CF アカウントにデプロイ
+├── 自分のサーバーにデプロイ
 ├── プラグイン追加（ブログ、ギャラリー等）
 ├── SEO 設定
 ├── 独自ドメイン
@@ -648,7 +658,7 @@ GET /api/v1/sites/{maker_id}/export
 | feed.json | サイトごとに自動生成 |
 | QR コード API (`/api/v1/qr/{maker_id}`) | サイト公開後に QR 生成 |
 | Maker / Follower モデル | そのまま使用 |
-| Cloudflare Pages API | aiseed アカウントでデプロイ |
+| nginx 静的配信 | aiseed サーバーでホスティング |
 
 ### 体験版で省略するもの
 
@@ -657,7 +667,7 @@ GET /api/v1/sites/{maker_id}/export
 | Claude Agent SDK 直接生成 | サーバー側 Claude バッチ生成に置き換え |
 | digiKam 連携 | スマホカメラ撮影 / フォトライブラリ（写真重視 UI） |
 | プラグインシステム | 固定機能のみ |
-| SSH / FTP デプロイ | aiseed CF アカウントのみ |
+| SSH / FTP デプロイ | aiseed サーバーのローカルファイルシステム |
 | WordPress テーマ参照 | プリセットスタイルに置き換え |
 | SEO 詳細設定 | 自動設定（基本的な OGP 等） |
 | 静的ジェネレータモード切替 | 常に Claude バッチ生成 |
@@ -669,21 +679,22 @@ GET /api/v1/sites/{maker_id}/export
 
 ### 画像ストレージ
 
-- **Cloudflare R2**: S3 互換。Pages と同じアカウントで管理。エグレス無料
-- **Pages 直接**: デプロイ時にアセットとして含める（シンプルだがビルド毎に再アップ）
+ローカルファイルシステムに保存。nginx で静的配信する。
 
-推奨: R2 に画像を保存し、Pages からは相対パスで参照。
+```
+/var/www/aiseed-sites/uploads/{maker_id}/{image_id}.webp
+```
 
 ### URL 方式
 
-1プロジェクト + パスベースを採用: `sites.aiseed.jp/{maker_id}/`
+パスベースを採用: `sites.aiseed.jp/{maker_id}/`
 
-シンプルで CF のプロジェクト数制限を気にする必要がない。
+シンプルで管理しやすい。
 PC 版に移行すれば独自ドメインを使えるので、体験版の URL の長さは許容範囲。
 
 ### ビルド時間
 
 - Claude バッチ生成: **10〜30秒**
 - 画像アップロード: ユーザー操作時に事前アップロード済み
-- CF Pages デプロイ: **5〜15秒**
-- 合計: **15〜45秒**（非同期処理。push 通知で完了を伝える）
+- ローカルファイル書き出し: **< 1秒**
+- 合計: **10〜30秒**（非同期処理。push 通知で完了を伝える）

@@ -29,10 +29,13 @@ class Settings(BaseSettings):
     # Claude API (site builder)
     anthropic_api_key: str = ""
 
-    # Cloudflare (site builder deploy)
-    cf_account_id: str = ""
-    cf_api_token: str = ""
-    cf_pages_project: str = "aiseed-sites"
+    # サイト公開ディレクトリ（nginx で静的配信）
+    sites_dir: str = "/var/www/aiseed-sites"
+    sites_base_url: str = "https://sites.aiseed.jp"
+
+    # 画像保存ディレクトリ
+    uploads_dir: str = "/var/www/aiseed-sites/uploads"
+    uploads_base_url: str = "https://sites.aiseed.jp/uploads"
 
     cors_allow_origin: str = "*"
 

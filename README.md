@@ -142,7 +142,7 @@ flutter run
 | 認証 | Google Sign-In / Apple Sign-In |
 | プッシュ通知 | Firebase Cloud Messaging (FCM) |
 | サイト生成 AI | Claude API (Anthropic) |
-| サイトホスティング | Cloudflare Pages (`sites.aiseed.jp`) |
+| サイトホスティング | nginx 静的配信（自宅サーバー / VPS） |
 | 画像処理 | Pillow (WebP 変換、リサイズ、EXIF 除去) |
 | アクセス解析 | a.js (< 2KB, Cookie 不使用) |
 | QR コード | qrcode (Python) |
@@ -161,9 +161,9 @@ flutter run
 | `SITE_TOKEN_SECRET` | サイトトークン生成用シークレット |
 | `FCM_SERVICE_ACCOUNT_PATH` | FCM サービスアカウント JSON パス |
 | `ANTHROPIC_API_KEY` | Claude API キー（サイト生成用） |
-| `CF_ACCOUNT_ID` | Cloudflare アカウント ID |
-| `CF_API_TOKEN` | Cloudflare API トークン |
-| `CF_PAGES_PROJECT` | Cloudflare Pages プロジェクト名 |
+| `SITES_DIR` | サイト公開ディレクトリ（nginx で静的配信） |
+| `SITES_BASE_URL` | サイトの公開 URL |
+| `UPLOADS_DIR` | 画像保存ディレクトリ |
 
 詳細は [server/.env.example](server/.env.example) を参照。
 

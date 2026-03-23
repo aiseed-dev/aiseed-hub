@@ -184,7 +184,7 @@ QR コードが主な入口のため、検索流入向けの SEO は最小限と
 
 | 方式 | 用途 |
 |---|---|
-| **Cloudflare Pages** | 無料 CDN。推奨 |
+| **nginx 静的配信** | 自宅サーバー / VPS。推奨 |
 | **SSH (rsync)** | VPS、さくらサーバー等 |
 | **FTP** | レンタルサーバー |
 
@@ -242,7 +242,7 @@ output/
 | テンプレートエンジン | Jinja2 |
 | Markdown | markdown-it-py |
 | 画像 | digiKam + Pillow (WebP 変換) |
-| デプロイ | CF Pages API / rsync / ftplib |
+| デプロイ | ローカルファイル / rsync / ftplib |
 | 出力 | pure HTML/CSS/JS |
 
 ---

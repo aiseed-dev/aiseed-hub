@@ -1,4 +1,4 @@
-"""Site builder: Claude HTML generation + Cloudflare Pages deploy."""
+"""Site builder: Claude HTML generation + local file deploy."""
 
 import json
 import logging
@@ -7,7 +7,6 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 import anthropic
-import httpx
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -17,7 +16,6 @@ from app.models.site import Site, SiteBuild, SiteImage
 logger = logging.getLogger(__name__)
 
 PROMPTS_DIR = Path(__file__).parent.parent.parent / "prompts"
-SITES_BASE_URL = "https://sites.aiseed.jp"
 
 
 def generate_build_id() -> str:
@@ -126,13 +124,13 @@ def _generate_feed_json(site_data: dict, maker_id: str) -> str:
             "type": "product",
             "name": item.get("name", ""),
             "price": item.get("price", ""),
-            "url": f"{SITES_BASE_URL}/{maker_id}/products.html",
+            "url": f"{settings.sites_base_url}/{maker_id}/products.html",
         })
 
     feed = {
         "_aiseed": {"version": "1.0", "generator": "aiseed-hub-app"},
         "site": {
-            "url": f"{SITES_BASE_URL}/{maker_id}/",
+            "url": f"{settings.sites_base_url}/{maker_id}/",
             "name": site_data.get("basic", {}).get("name", ""),
             "description": site_data.get("basic", {}).get("description", ""),
         },
@@ -142,28 +140,20 @@ def _generate_feed_json(site_data: dict, maker_id: str) -> str:
     return json.dumps(feed, ensure_ascii=False, indent=2)
 
 
-async def deploy_to_cloudflare(maker_id: str, files: dict[str, str]) -> str:
-    """Deploy files to Cloudflare Pages via Direct Upload API.
+def deploy_to_local(maker_id: str, files: dict[str, str]) -> str:
+    """Write generated files to local filesystem.
 
-    All sites share a single Pages project with path-based routing.
+    nginx serves the sites_dir as static files.
     Returns the site URL.
     """
-    # Upload each file under /{maker_id}/ prefix
-    form_data = []
+    site_dir = Path(settings.sites_dir) / maker_id
+    site_dir.mkdir(parents=True, exist_ok=True)
+
     for filename, content in files.items():
-        path = f"/{maker_id}/{filename}"
-        form_data.append(("files", (path, content.encode("utf-8"), "text/html")))
+        file_path = site_dir / filename
+        file_path.write_text(content, encoding="utf-8")
 
-    async with httpx.AsyncClient(timeout=60.0) as client:
-        # Create deployment via Direct Upload
-        response = await client.post(
-            f"https://api.cloudflare.com/client/v4/accounts/{settings.cf_account_id}/pages/projects/{settings.cf_pages_project}/deployments",
-            headers={"Authorization": f"Bearer {settings.cf_api_token}"},
-            files=form_data,
-        )
-        response.raise_for_status()
-
-    return f"{SITES_BASE_URL}/{maker_id}/"
+    return f"{settings.sites_base_url}/{maker_id}/"
 
 
 async def run_build(
@@ -181,7 +171,7 @@ async def run_build(
 
     1. Generate HTML via Claude
     2. Inject a.js + generate feed.json
-    3. Deploy to CF Pages
+    3. Write files to local filesystem
     4. Update DB records
     5. Send push notification
     """
@@ -199,8 +189,8 @@ async def run_build(
         # Add feed.json
         pages["feed.json"] = _generate_feed_json(site_data, maker_id)
 
-        # Deploy to Cloudflare Pages
-        site_url = await deploy_to_cloudflare(maker_id, pages)
+        # Write files to local filesystem (nginx serves them)
+        site_url = deploy_to_local(maker_id, pages)
 
         # Update build record
         build = await db.get(SiteBuild, build_id)

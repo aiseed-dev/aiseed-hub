@@ -1,6 +1,7 @@
 """Site builder API routes: build, upload, templates, etc."""
 
 import secrets
+from pathlib import Path
 
 import bcrypt
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, UploadFile
@@ -8,6 +9,7 @@ from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.config import settings
 from app.database import get_db
 from app.middleware.auth import get_current_follower
 from app.models.follower import Follower
@@ -452,9 +454,12 @@ async def upload_image(
 
     image_id = generate_image_id()
 
-    # TODO: Upload webp_data to Cloudflare R2 and get actual URL
-    # For now, store locally and use a placeholder URL
-    image_url = f"https://assets.aiseed.jp/uploads/{maker_id}/{image_id}.webp"
+    # Save to local filesystem (nginx serves uploads_dir)
+    upload_dir = Path(settings.uploads_dir) / maker_id
+    upload_dir.mkdir(parents=True, exist_ok=True)
+    (upload_dir / f"{image_id}.webp").write_bytes(webp_data)
+
+    image_url = f"{settings.uploads_base_url}/{maker_id}/{image_id}.webp"
 
     image_record = SiteImage(
         image_id=image_id,
