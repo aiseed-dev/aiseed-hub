@@ -330,7 +330,7 @@ CORS ヘッダーで全 origin を許可（個別サイトのドメインは多�
   "_aiseed": {
     "version": "1.0",
     "generated": "2026-04-01T10:00:00+09:00",
-    "generator": "aiseed-web-creator"
+    "generator": "aiseed-web-cowork"
   },
   "site": {
     "url": "https://awa-farm.pages.dev",
