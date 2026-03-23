@@ -51,6 +51,34 @@ TEMPLATES = [
         ],
     },
     {
+        "id": "natural-farming",
+        "name": "自然農法",
+        "icon": "🌾",
+        "description": "自然農法・不耕起栽培の農家サイト",
+        "styles": [
+            {"id": "wabi", "name": "侘び"},
+            {"id": "satoyama", "name": "里山"},
+            {"id": "earth", "name": "大地"},
+        ],
+        "color_themes": [
+            {"id": "kinari", "name": "生成り"},
+            {"id": "soil", "name": "土色"},
+            {"id": "moss", "name": "苔色"},
+        ],
+        "fields": [
+            {"key": "name", "label": "農園名", "required": True},
+            {"key": "description", "label": "農園の想い", "required": True},
+            {"key": "region", "label": "地域", "required": True},
+            {"key": "philosophy", "label": "自然農法について", "required": False},
+        ],
+        "item_fields": [
+            {"key": "name", "label": "野菜名"},
+            {"key": "season", "label": "旬の時期"},
+            {"key": "description", "label": "説明"},
+            {"key": "price", "label": "価格"},
+        ],
+    },
+    {
         "id": "cafe",
         "name": "カフェ・飲食店",
         "icon": "☕",
