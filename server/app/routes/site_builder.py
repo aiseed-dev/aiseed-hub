@@ -52,9 +52,9 @@ TEMPLATES = [
     },
     {
         "id": "natural-farming",
-        "name": "自然農法",
+        "name": "自然農法の暮らし",
         "icon": "🌾",
-        "description": "自然農法・不耕起栽培の農家サイト",
+        "description": "自給的な暮らしの記録・発信サイト",
         "styles": [
             {"id": "wabi", "name": "侘び"},
             {"id": "satoyama", "name": "里山"},
@@ -66,16 +66,15 @@ TEMPLATES = [
             {"id": "moss", "name": "苔色"},
         ],
         "fields": [
-            {"key": "name", "label": "農園名", "required": True},
-            {"key": "description", "label": "農園の想い", "required": True},
+            {"key": "name", "label": "サイト名", "required": True},
+            {"key": "description", "label": "暮らしの想い", "required": True},
             {"key": "region", "label": "地域", "required": True},
             {"key": "philosophy", "label": "自然農法について", "required": False},
         ],
         "item_fields": [
-            {"key": "name", "label": "野菜名"},
+            {"key": "name", "label": "育てているもの"},
             {"key": "season", "label": "旬の時期"},
-            {"key": "description", "label": "説明"},
-            {"key": "price", "label": "価格"},
+            {"key": "description", "label": "ひとこと"},
         ],
     },
     {
