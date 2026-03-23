@@ -33,12 +33,6 @@ createdb aiseed_hub
 psql aiseed_hub < server/schema.sql
 ```
 
-または Docker で:
-
-```bash
-docker compose up -d db
-```
-
 ### 3. API サーバー
 
 ```bash
@@ -76,18 +70,6 @@ cd app
 flutter pub get
 flutter run
 ```
-
-### 6. Docker で一括起動
-
-```bash
-docker compose up -d
-```
-
-| サービス | ポート | 説明 |
-|---|---|---|
-| `db` | 5432 | PostgreSQL |
-| `server` | 8080 | API サーバー |
-| `analytics` | 8081 | a.js 配信（nginx） |
 
 ---
 
@@ -141,7 +123,6 @@ server/
 ├── alembic/                 # DB マイグレーション
 ├── tests/                   # pytest テスト
 ├── requirements.txt
-├── Dockerfile
 └── .env.example
 ```
 
@@ -302,12 +283,6 @@ Cloudflare はリバースプロキシとして前面に配置するのみ。
 - SSL モード: Full (Strict)
 - オリジンサーバーの IP を隠蔽
 - キャッシュで静的ファイルの配信を高速化
-
-### Docker
-
-```bash
-docker compose up -d --build
-```
 
 ---
 

@@ -33,20 +33,10 @@ aiseed-hub/
 ├── app/             # Flutter モバイルアプリ (iOS / Android)
 ├── analytics/       # a.js アクセス解析スクリプト
 ├── deploy/          # nginx / systemd 設定
-├── docs/            # 設計書
-└── docker-compose.yml
+└── docs/            # 設計書
 ```
 
 ## クイックスタート
-
-### Docker で一括起動
-
-```bash
-docker compose up -d
-# → PostgreSQL (5432) + API サーバー (8080) + a.js 配信 (8081)
-```
-
-### 個別起動
 
 #### 1. データベース
 

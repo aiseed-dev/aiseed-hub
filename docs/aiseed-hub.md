@@ -1037,12 +1037,6 @@ flutter pub get
 flutter run
 ```
 
-### Docker（オプション）
-
-```bash
-docker compose up -d   # PostgreSQL + サーバー + a.js 配信
-```
-
 ---
 
 ## サーバー言語の選択
@@ -1092,7 +1086,6 @@ server/
 ├── alembic/               # DB マイグレーション
 ├── tests/
 ├── requirements.txt
-├── Dockerfile
 └── .env.example
 ```
 
