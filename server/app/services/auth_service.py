@@ -1,5 +1,6 @@
 import secrets
 import time
+from datetime import datetime, timedelta, timezone
 
 import httpx
 import jwt
@@ -72,8 +73,27 @@ def verify_apple_token(token: str) -> dict:
 
 
 def generate_session_token(follower_id: str) -> str:
-    """Generate a session token for a follower."""
-    return f"ses_{follower_id}"
+    """Generate a signed JWT session token for a follower.
+
+    Contains follower_id and expiration (SESSION_TTL_DAYS).
+    """
+    now = datetime.now(timezone.utc)
+    payload = {
+        "sub": follower_id,
+        "iat": now,
+        "exp": now + timedelta(days=settings.session_ttl_days),
+    }
+    return jwt.encode(payload, settings.session_secret, algorithm="HS256")
+
+
+def verify_session_token(token: str) -> str:
+    """Verify a session JWT and return the follower_id.
+
+    Raises jwt.ExpiredSignatureError if TTL exceeded.
+    Raises jwt.InvalidTokenError for any other validation failure.
+    """
+    payload = jwt.decode(token, settings.session_secret, algorithms=["HS256"])
+    return payload["sub"]
 
 
 def generate_site_token(maker_id: str) -> str:

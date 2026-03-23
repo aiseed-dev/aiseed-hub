@@ -1,7 +1,9 @@
 from datetime import datetime, timezone
 
-from fastapi import APIRouter, Depends, Response
+from fastapi import APIRouter, Depends, Request, Response
 from pydantic import BaseModel
+from slowapi import Limiter
+from slowapi.util import get_remote_address
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_db
@@ -11,6 +13,7 @@ from app.models.pageview import Pageview
 from app.services.analytics_service import get_realtime, get_summary
 
 router = APIRouter(prefix="/analytics")
+limiter = Limiter(key_func=get_remote_address)
 
 
 class CollectPayload(BaseModel):
@@ -23,7 +26,8 @@ class CollectPayload(BaseModel):
 
 
 @router.post("/collect", status_code=204)
-async def collect(payload: CollectPayload, db: AsyncSession = Depends(get_db)):
+@limiter.limit("60/minute")
+async def collect(request: Request, payload: CollectPayload, db: AsyncSession = Depends(get_db)):
     """Receive analytics beacon from a.js."""
     pageview = Pageview(
         site_id=payload.s,

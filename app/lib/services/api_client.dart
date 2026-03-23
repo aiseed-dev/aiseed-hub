@@ -4,10 +4,15 @@ import 'package:aiseed_hub/services/database_service.dart';
 class ApiClient {
   static const String baseUrl = 'https://hub.aiseed.jp/api/v1';
 
+  // Singleton
+  static final ApiClient _instance = ApiClient._internal();
+  factory ApiClient() => _instance;
+
   final Dio _dio;
   String? _sessionToken;
+  bool _restored = false;
 
-  ApiClient()
+  ApiClient._internal()
       : _dio = Dio(BaseOptions(
           baseUrl: baseUrl,
           connectTimeout: const Duration(seconds: 10),
@@ -17,16 +22,20 @@ class ApiClient {
   bool get isSignedIn => _sessionToken != null;
 
   Future<void> restoreSession() async {
+    if (_restored) return;
     _sessionToken = await DatabaseService.getSession('session_token');
+    _restored = true;
   }
 
   void setSessionToken(String token) {
     _sessionToken = token;
+    _restored = true;
     DatabaseService.setSession('session_token', token);
   }
 
   void clearSessionToken() {
     _sessionToken = null;
+    _restored = false;
     DatabaseService.deleteSession('session_token');
   }
 
@@ -96,6 +105,16 @@ class ApiClient {
   }
 
   // --- Follow ---
+
+  Future<bool> isFollowing(String makerId) async {
+    try {
+      final response = await _dio.get('/follow/$makerId/status',
+          options: _authHeaders);
+      return response.data['following'] as bool? ?? false;
+    } catch (e) {
+      return false;
+    }
+  }
 
   Future<void> follow(String makerId) async {
     await _dio.post('/follow/$makerId', options: _authHeaders);

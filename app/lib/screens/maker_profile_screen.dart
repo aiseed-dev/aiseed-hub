@@ -29,11 +29,17 @@ class _MakerProfileScreenState extends State<MakerProfileScreen> {
     await _api.restoreSession();
     try {
       final data = await _api.getMaker(widget.makerId);
+      final following = _api.isSignedIn
+          ? await _api.isFollowing(widget.makerId)
+          : false;
+      if (!mounted) return;
       setState(() {
         _maker = Maker.fromJson(data);
+        _following = following;
         _loading = false;
       });
     } catch (e) {
+      if (!mounted) return;
       setState(() => _loading = false);
     }
   }
@@ -48,6 +54,7 @@ class _MakerProfileScreenState extends State<MakerProfileScreen> {
       } else {
         await _api.follow(widget.makerId);
       }
+      if (!mounted) return;
       setState(() => _following = !_following);
     } catch (e) {
       if (mounted) {
@@ -56,7 +63,7 @@ class _MakerProfileScreenState extends State<MakerProfileScreen> {
         );
       }
     } finally {
-      setState(() => _followLoading = false);
+      if (mounted) setState(() => _followLoading = false);
     }
   }
 
@@ -74,6 +81,7 @@ class _MakerProfileScreenState extends State<MakerProfileScreen> {
 
   Widget _buildProfile() {
     final maker = _maker!;
+    final initial = maker.name.isNotEmpty ? maker.name.substring(0, 1) : '?';
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16),
       child: Column(
@@ -86,9 +94,7 @@ class _MakerProfileScreenState extends State<MakerProfileScreen> {
                 backgroundImage: maker.avatarUrl != null
                     ? NetworkImage(maker.avatarUrl!)
                     : null,
-                child: maker.avatarUrl == null
-                    ? Text(maker.name.substring(0, 1))
-                    : null,
+                child: maker.avatarUrl == null ? Text(initial) : null,
               ),
               const SizedBox(width: 16),
               Expanded(

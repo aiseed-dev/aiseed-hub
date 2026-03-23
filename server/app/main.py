@@ -1,12 +1,16 @@
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from slowapi import Limiter
+from slowapi.errors import RateLimitExceeded
+from slowapi.util import get_remote_address
 
 from app.config import settings
 from app.database import engine
 from app.models.base import Base
-from app.routes import analytics, auth, discover, feed, follow, makers, notify, ping, qr
+from app.routes import analytics, auth, discover, feed, follow, makers, notify, ping, qr, sites
 
 
 @asynccontextmanager
@@ -18,6 +22,9 @@ async def lifespan(app: FastAPI):
     await engine.dispose()
 
 
+# Rate limiter
+limiter = Limiter(key_func=get_remote_address)
+
 app = FastAPI(
     title="aiseed hub API",
     version="0.1.0",
@@ -25,11 +32,24 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-# CORS - allow all origins for analytics beacon (a.js)
+app.state.limiter = limiter
+
+
+@app.exception_handler(RateLimitExceeded)
+async def rate_limit_handler(request: Request, exc: RateLimitExceeded):
+    retry_after = getattr(exc, "retry_after", 60)
+    return JSONResponse(
+        status_code=429,
+        content={"ok": False, "error": {"code": "RATE_LIMITED", "message": "リクエストが多すぎます。しばらくお待ちください"}},
+        headers={"Retry-After": str(retry_after)},
+    )
+
+
+# CORS - allow all origins for analytics beacon (a.js), but no credentials with wildcard
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[settings.cors_allow_origin],
-    allow_credentials=True,
+    allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -38,6 +58,7 @@ app.add_middleware(
 app.include_router(ping.router, prefix="/api/v1", tags=["public"])
 app.include_router(analytics.router, prefix="/api/v1", tags=["analytics"])
 app.include_router(auth.router, prefix="/api/v1", tags=["auth"])
+app.include_router(sites.router, prefix="/api/v1", tags=["sites"])
 app.include_router(makers.router, prefix="/api/v1", tags=["makers"])
 app.include_router(follow.router, prefix="/api/v1", tags=["follow"])
 app.include_router(feed.router, prefix="/api/v1", tags=["feed"])

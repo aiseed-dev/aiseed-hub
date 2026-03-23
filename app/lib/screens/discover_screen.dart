@@ -32,6 +32,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
 
     try {
       final data = await _api.discover(sort: _sort);
+      if (!mounted) return;
       setState(() {
         _makers = data
             .map((e) => Maker.fromJson(e as Map<String, dynamic>))
@@ -39,6 +40,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
         _loading = false;
       });
     } catch (e) {
+      if (!mounted) return;
       setState(() {
         _error = '読み込みに失敗しました';
         _loading = false;

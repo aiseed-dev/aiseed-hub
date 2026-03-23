@@ -24,12 +24,12 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     await _api.restoreSession();
 
     if (!_api.isSignedIn) {
+      if (!mounted) return;
       setState(() => _loading = false);
       return;
     }
 
-    // Notifications come from push / feed for now
-    // When a dedicated notifications endpoint is added, use it here
+    if (!mounted) return;
     setState(() {
       _notifications = [];
       _loading = false;

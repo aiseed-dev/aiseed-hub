@@ -1,7 +1,9 @@
 import secrets
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
+from slowapi import Limiter
+from slowapi.util import get_remote_address
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -15,6 +17,7 @@ from app.services.auth_service import (
 )
 
 router = APIRouter(prefix="/auth")
+limiter = Limiter(key_func=get_remote_address)
 
 
 class SignInRequest(BaseModel):
@@ -28,7 +31,8 @@ class DeviceTokenRequest(BaseModel):
 
 
 @router.post("/signin")
-async def signin(body: SignInRequest, db: AsyncSession = Depends(get_db)):
+@limiter.limit("10/minute")
+async def signin(request: Request, body: SignInRequest, db: AsyncSession = Depends(get_db)):
     """Sign in with Google or Apple ID token."""
     if body.provider == "google":
         claims = verify_google_token(body.id_token)
