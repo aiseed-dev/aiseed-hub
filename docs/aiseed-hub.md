@@ -663,22 +663,23 @@ QR コードは hub の設定に関係なく常に使える（単なるサイト
 | レイヤー | 技術 | 説明 |
 |---|---|---|
 | フレームワーク | Flutter (Dart) | iOS / Android 両対応 |
-| 状態管理 | Riverpod | 型安全、テストしやすい |
+| 状態管理 | StatefulWidget + setState | 自己完結型 Widget。糖衣構文は使わない |
 | 認証 | google_sign_in + sign_in_with_apple | ネイティブサインイン |
 | HTTP | dio | API クライアント |
-| プッシュ通知 | firebase_messaging (FCM) | iOS / Android 両対応 |
-| ローカルDB | drift (SQLite) | オフラインキャッシュ |
+| プッシュ通知 | iOS: APNs ネイティブ / Android: FCM | ハイブリッド配信（詳細は後述） |
+| ローカルDB | sqflite (SQLite 直接操作) | オフラインキャッシュ。ORM は使わない |
 | チャート | fl_chart | アクセス解析の可視化 |
 
 ### サーバー（Linux）
 
 | レイヤー | 技術 | 説明 |
 |---|---|---|
-| 言語 | Dart (dart_frog or shelf) or Python (FastAPI) | Dart ならクライアントと型定義共有 |
+| 言語 | Python (FastAPI) | Claude Code での開発効率を重視 |
 | データベース | PostgreSQL | メインDB |
 | 時系列データ | TimescaleDB or テーブルパーティション | アクセスログの効率的な格納 |
 | 認証検証 | Google/Apple ID トークン検証 | JWT ライブラリ |
-| QR コード生成 | qr (Dart) or qrcode (Python) | API で動的生成 |
+| プッシュ通知 | APNs HTTP/2 + FCM HTTP v1 API | 直接 API コール。SDK 不要 |
+| QR コード生成 | qrcode (Python) | API で動的生成 |
 | リバースプロキシ | nginx or Caddy | HTTPS 終端 |
 | プロセス管理 | systemd | 永続化 |
 | OS | Ubuntu LTS | 安定 |
@@ -859,7 +860,8 @@ CREATE TABLE followers (
   auth_sub      TEXT NOT NULL UNIQUE,   -- IdP の subject claim
   display_name  TEXT,
   avatar_url    TEXT,
-  fcm_token     TEXT,                   -- プッシュ通知用
+  device_token  TEXT,                   -- プッシュ通知用デバイストークン
+  os_type       TEXT,                   -- "ios" / "android"
   created_at    TIMESTAMPTZ DEFAULT now()
 );
 ```
@@ -970,8 +972,15 @@ APPLE_PRIVATE_KEY_PATH=/etc/aiseed/apple_auth_key.p8
 SESSION_SECRET=<random-32-bytes-hex>
 SESSION_TTL_DAYS=90
 
-# FCM（プッシュ通知）
+# プッシュ通知（APNs）
+APNS_KEY_PATH=/etc/aiseed/apns_auth_key.p8
+APNS_KEY_ID=XXXXXXXXXX
+APNS_TEAM_ID=XXXXXXXXXX
+APNS_BUNDLE_ID=jp.aiseed.hub
+
+# プッシュ通知（FCM）
 FCM_SERVICE_ACCOUNT_PATH=/etc/aiseed/fcm-service-account.json
+FCM_PROJECT_ID=aiseed-hub
 
 # サイトトークン生成
 SITE_TOKEN_SECRET=<random-32-bytes-hex>
@@ -1033,6 +1042,7 @@ Claude Code での開発効率を考慮し、**Python (FastAPI)** を推奨。
 - SQLAlchemy + Alembic で DB マイグレーション管理が容易
 - asyncpg で PostgreSQL 非同期接続
 - 認証ライブラリ（PyJWT, google-auth）が成熟
+- プッシュ通知は httpx + PyJWT (APNs) / google-auth (FCM) で直接 API コール
 
 ```
 server/
@@ -1057,7 +1067,9 @@ server/
 │   ├── services/          # ビジネスロジック
 │   │   ├── auth_service.py
 │   │   ├── analytics_service.py
-│   │   └── notification_service.py
+│   │   ├── notification_service.py
+│   │   ├── apns_service.py    # APNs HTTP/2 送信
+│   │   └── fcm_service.py     # FCM HTTP v1 API 送信
 │   └── middleware/        # CORS, レート制限, 認証
 │       ├── cors.py
 │       ├── rate_limit.py
@@ -1096,6 +1108,142 @@ server/
 
 - 本番環境では Caddy（自動 Let's Encrypt）で HTTPS 終端
 - `a.js` の配信も HTTPS 必須（Mixed Content 防止）
+
+---
+
+## プッシュ通知（ハイブリッド配信）
+
+### アーキテクチャ
+
+サーバーから iOS / Android それぞれのプッシュ基盤に直接 HTTP リクエストを送る。
+Firebase Admin SDK は使わない。
+
+```
+┌─────────────────┐
+│  Flutter App     │
+│                  │
+│  iOS:  APNs      │── token + os_type ──→ ┌──────────┐
+│        デバイス   │                        │ hub API  │
+│        トークン   │                        │          │
+│                  │                        │ os_type  │
+│  Android: FCM    │                        │ で振り分け│
+│           トークン│                        │          │
+└─────────────────┘                        └────┬─────┘
+                                                 │
+                                    ┌────────────┴────────────┐
+                                    ▼                         ▼
+                            ┌──────────┐              ┌──────────┐
+                            │  APNs    │              │ FCM v1   │
+                            │ HTTP/2   │              │ HTTP API │
+                            │ (.p8 JWT)│              │(SA JSON) │
+                            └──────────┘              └──────────┘
+```
+
+### デバイストークンの取得
+
+| OS | 取得方法 | トークン種別 |
+|---|---|---|
+| iOS | `UIApplication.shared.registerForRemoteNotifications` (Flutter の `MethodChannel` 経由) | APNs デバイストークン |
+| Android | `FirebaseMessaging.instance.getToken()` | FCM 登録トークン |
+
+iOS では `firebase_messaging` を使わず、APNs デバイストークンを直接取得する。
+
+### トークンの保存
+
+サインイン時またはトークン更新時に、`os_type` と `device_token` をペアで API に送信:
+
+```
+POST /api/v1/auth/token
+Authorization: Bearer {session_token}
+```
+
+```json
+{
+  "os_type": "ios",
+  "device_token": "abc123..."
+}
+```
+
+DB の `followers` テーブルに保存:
+
+```sql
+UPDATE followers
+SET device_token = $1, os_type = $2
+WHERE follower_id = $3;
+```
+
+### iOS: APNs HTTP/2 送信
+
+**認証方式:** Token-based (.p8)
+
+- Apple Developer Console で APNs Auth Key (.p8) を1回発行
+- 有効期限なし（証明書方式と違い年次更新不要）
+- サーバーで JWT を生成し、APNs に HTTP/2 リクエスト
+
+```
+POST https://api.push.apple.com/3/device/{device_token}
+Headers:
+  authorization: bearer {jwt}
+  apns-topic: {bundle_id}
+  apns-push-type: alert
+Body:
+  {"aps": {"alert": {"title": "...", "body": "..."}}}
+```
+
+**必要な環境変数:**
+
+```env
+APNS_KEY_PATH=/etc/aiseed/apns_auth_key.p8
+APNS_KEY_ID=XXXXXXXXXX
+APNS_TEAM_ID=XXXXXXXXXX
+APNS_BUNDLE_ID=jp.aiseed.hub
+```
+
+**サーバー実装:** `httpx` (HTTP/2 対応) + `PyJWT` で JWT 生成。追加パッケージ不要。
+
+### Android: FCM HTTP v1 API 送信
+
+**認証方式:** サービスアカウントキー (JSON)
+
+- Firebase コンソールでサービスアカウントキーを発行
+- `google-auth` ライブラリでアクセストークンを取得
+- FCM HTTP v1 API に POST
+
+```
+POST https://fcm.googleapis.com/v1/projects/{project_id}/messages:send
+Headers:
+  Authorization: Bearer {access_token}
+Body:
+  {"message": {"token": "...", "notification": {"title": "...", "body": "..."}}}
+```
+
+**必要な環境変数:**
+
+```env
+FCM_SERVICE_ACCOUNT_PATH=/etc/aiseed/fcm-service-account.json
+FCM_PROJECT_ID=aiseed-hub
+```
+
+**サーバー実装:** `httpx` + `google-auth`。追加パッケージ不要。
+
+### 送信ロジックの振り分け
+
+```python
+for follower in followers:
+    if follower.os_type == "ios":
+        await send_apns(follower.device_token, title, body)
+    elif follower.os_type == "android":
+        await send_fcm(follower.device_token, title, body)
+```
+
+### サーバー側のファイル構成
+
+```
+server/app/services/
+├── notification_service.py   # 振り分けロジック
+├── apns_service.py           # APNs HTTP/2 送信
+└── fcm_service.py            # FCM HTTP v1 API 送信
+```
 
 ---
 

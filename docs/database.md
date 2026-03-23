@@ -97,10 +97,13 @@ hub アプリで作り手をフォローした人。
 | `auth_sub` | TEXT | NOT NULL, UNIQUE | IdP の subject claim |
 | `display_name` | TEXT | | 表示名 |
 | `avatar_url` | TEXT | | アバター URL |
-| `fcm_token` | TEXT | | FCM プッシュ通知トークン |
+| `device_token` | TEXT | | プッシュ通知用デバイストークン（iOS: APNs / Android: FCM） |
+| `os_type` | TEXT | | `ios` / `android` |
 | `created_at` | TIMESTAMPTZ | DEFAULT now() | 登録日時 |
 
 **プライバシー:** フォロワーの個人情報（メールアドレス等）は作り手に公開しない。作り手が見れるのは「フォロワー数」のみ。
+
+**プッシュ通知:** `os_type` に基づいてサーバーが配信先を振り分ける。iOS は APNs HTTP/2、Android は FCM HTTP v1 API に直接送信。
 
 ### follows
 
