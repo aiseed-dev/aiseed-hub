@@ -15,7 +15,7 @@ class AiseedHubApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'aiseed hub',
+      title: 'aiseed',
       theme: ThemeData(
         colorSchemeSeed: const Color(0xFF4CAF50),
         useMaterial3: true,

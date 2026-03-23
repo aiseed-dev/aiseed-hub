@@ -58,11 +58,13 @@ AI（Claude）がサイトを自律生成する。フレームワーク依存な
 
 | テンプレート | ID |
 |---|---|
-| ✍️ 個人ブログ | `personal-blog` |
-| 💼 ポートフォリオ | `portfolio` |
 | 🌿 農園・直売所 | `organic-farming` |
-| 🏢 企業ホームページ | `corporate` |
-| 🧗 クライミンググループ | `mirai-climbing` |
+| 🌾 自然農法の暮らし | `natural-farming` |
+| ☕ カフェ・飲食店 | `cafe` |
+| 🍞 パン・焼き菓子 | `bakery` |
+| 🏺 陶芸・クラフト | `pottery` |
+| 🍯 養蜂・ハーブ | `honey-herbs` |
+| 🧵 体験教室・ワークショップ | `workshop` |
 
 ---
 
@@ -162,14 +164,19 @@ Jinja2 テンプレート + site_data.json から生成。API 不使用。
 
 ---
 
-## SEO
+## SEO（最小限）
 
-- Google Analytics / GTM
-- meta description / keywords
-- OGP 画像
+QR コードが主な入口のため、検索流入向けの SEO は最小限とする。
+
 - favicon
-- 構造化データ（LocalBusiness 等）
-- ページ単位の noindex 設定
+- 基本的な OGP（タイトル・説明・画像）— SNS シェア用
+- `<title>` / `<meta description>` — 自動生成
+
+以下は **不要**（PC 版 web creator に移行すれば設定可能）:
+- Google Analytics / GTM
+- 構造化データ
+- ページ単位の noindex
+- keywords メタタグ
 
 ---
 
