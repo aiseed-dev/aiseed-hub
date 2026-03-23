@@ -124,7 +124,9 @@ server/
 │   ├── services/            # ビジネスロジック
 │   │   ├── auth_service.py
 │   │   ├── analytics_service.py
-│   │   └── notification_service.py
+│   │   ├── notification_service.py  # 振り分けロジック
+│   │   ├── apns_service.py          # APNs HTTP/2 送信
+│   │   └── fcm_service.py           # FCM HTTP v1 API 送信
 │   └── middleware/
 │       └── auth.py          # Bearer トークン検証
 ├── schema.sql               # 生 SQL スキーマ
@@ -232,7 +234,11 @@ pytest tests/test_ping.py  # 個別テスト
 
 ### Dart (app/)
 
-- Riverpod で状態管理
+- 状態管理は `StatefulWidget` + `setState`（自己完結型 Widget）
+- Riverpod・Provider 等の状態管理ライブラリは使わない
+- コード生成やアノテーション等の糖衣構文は使わない
+- ローカル DB は `sqflite` で SQLite を直接操作（Drift は使わない）
+- プッシュ通知は iOS: APNs ネイティブ / Android: FCM（`firebase_messaging` は iOS では使わない）
 - モデルクラスに `fromJson` ファクトリを実装
 - 画面は `screens/`、再利用可能な UI は `widgets/` に配置
 
@@ -284,3 +290,4 @@ docker compose up -d --build
 - アクセス解析で IP アドレスは保存しない（レート制限のメモリ上での判定のみ）
 - `a.js` は Cookie を使わない → バナー表示不要
 - CORS は `POST /analytics/collect` で全 origin 許可（ビーコン用）
+- プッシュ通知: APNs (.p8 Token-based) / FCM (サービスアカウント JSON) で直接送信
