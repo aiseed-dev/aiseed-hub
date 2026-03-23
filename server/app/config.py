@@ -34,9 +34,6 @@ class Settings(BaseSettings):
     cf_api_token: str = ""
     cf_pages_project: str = "aiseed-sites"
 
-    # web creator (template source)
-    web_creator_base_url: str = "https://creator.aiseed.jp/api/v1"
-
     cors_allow_origin: str = "*"
 
     model_config = {"env_file": ".env", "env_file_encoding": "utf-8"}

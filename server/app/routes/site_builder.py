@@ -3,13 +3,11 @@
 import secrets
 
 import bcrypt
-import httpx
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, UploadFile
 from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.config import settings
 from app.database import get_db
 from app.middleware.auth import get_current_follower
 from app.models.follower import Follower
@@ -22,16 +20,194 @@ from app.services.site_builder_service import generate_build_id, run_build
 router = APIRouter(prefix="/sites")
 
 
-# --- Templates (proxy to web creator) ---
+# --- Templates ---
+
+
+TEMPLATES = [
+    {
+        "id": "organic-farming",
+        "name": "農園・直売所",
+        "icon": "🌿",
+        "description": "有機農業・農園の直売所サイト",
+        "styles": [
+            {"id": "natural", "name": "ナチュラル"},
+            {"id": "modern", "name": "モダン"},
+            {"id": "retro", "name": "レトロ"},
+        ],
+        "color_themes": [
+            {"id": "earth", "name": "アースカラー"},
+            {"id": "green", "name": "グリーン"},
+            {"id": "blue", "name": "ブルー"},
+        ],
+        "fields": [
+            {"key": "name", "label": "農園名", "required": True},
+            {"key": "description", "label": "紹介文", "required": True},
+            {"key": "region", "label": "地域", "required": True},
+        ],
+        "item_fields": [
+            {"key": "name", "label": "商品名"},
+            {"key": "price", "label": "価格"},
+            {"key": "description", "label": "説明"},
+        ],
+    },
+    {
+        "id": "natural-farming",
+        "name": "自然農法の暮らし",
+        "icon": "🌾",
+        "description": "自給的な暮らしの記録・発信サイト",
+        "styles": [
+            {"id": "wabi", "name": "侘び"},
+            {"id": "satoyama", "name": "里山"},
+            {"id": "earth", "name": "大地"},
+        ],
+        "color_themes": [
+            {"id": "kinari", "name": "生成り"},
+            {"id": "soil", "name": "土色"},
+            {"id": "moss", "name": "苔色"},
+        ],
+        "fields": [
+            {"key": "name", "label": "サイト名", "required": True},
+            {"key": "description", "label": "暮らしの想い", "required": True},
+            {"key": "region", "label": "地域", "required": True},
+            {"key": "philosophy", "label": "自然農法について", "required": False},
+        ],
+        "item_fields": [
+            {"key": "name", "label": "育てているもの"},
+            {"key": "season", "label": "旬の時期"},
+            {"key": "description", "label": "ひとこと"},
+        ],
+    },
+    {
+        "id": "cafe",
+        "name": "カフェ・飲食店",
+        "icon": "☕",
+        "description": "カフェ・レストランのサイト",
+        "styles": [
+            {"id": "warm", "name": "ウォーム"},
+            {"id": "minimal", "name": "ミニマル"},
+            {"id": "retro", "name": "レトロ"},
+        ],
+        "color_themes": [
+            {"id": "brown", "name": "ブラウン"},
+            {"id": "cream", "name": "クリーム"},
+            {"id": "green", "name": "グリーン"},
+        ],
+        "fields": [
+            {"key": "name", "label": "店名", "required": True},
+            {"key": "description", "label": "紹介文", "required": True},
+            {"key": "region", "label": "地域", "required": True},
+        ],
+        "item_fields": [
+            {"key": "name", "label": "メニュー名"},
+            {"key": "price", "label": "価格"},
+            {"key": "description", "label": "説明"},
+        ],
+    },
+    {
+        "id": "freelance",
+        "name": "フリーランス",
+        "icon": "💼",
+        "description": "フリーランス・個人事業のポートフォリオ",
+        "styles": [
+            {"id": "professional", "name": "プロフェッショナル"},
+            {"id": "creative", "name": "クリエイティブ"},
+            {"id": "minimal", "name": "ミニマル"},
+        ],
+        "color_themes": [
+            {"id": "navy", "name": "ネイビー"},
+            {"id": "monochrome", "name": "モノクロ"},
+            {"id": "blue", "name": "ブルー"},
+        ],
+        "fields": [
+            {"key": "name", "label": "名前・屋号", "required": True},
+            {"key": "description", "label": "自己紹介", "required": True},
+            {"key": "region", "label": "地域", "required": True},
+        ],
+        "item_fields": [
+            {"key": "name", "label": "サービス名"},
+            {"key": "price", "label": "料金"},
+            {"key": "description", "label": "説明"},
+        ],
+    },
+    {
+        "id": "small-business",
+        "name": "小さな会社",
+        "icon": "🏢",
+        "description": "小規模事業者の会社紹介",
+        "styles": [
+            {"id": "corporate", "name": "コーポレート"},
+            {"id": "friendly", "name": "フレンドリー"},
+            {"id": "modern", "name": "モダン"},
+        ],
+        "color_themes": [
+            {"id": "blue", "name": "ブルー"},
+            {"id": "green", "name": "グリーン"},
+            {"id": "navy", "name": "ネイビー"},
+        ],
+        "fields": [
+            {"key": "name", "label": "会社名", "required": True},
+            {"key": "description", "label": "事業内容", "required": True},
+            {"key": "region", "label": "所在地", "required": True},
+        ],
+        "item_fields": [
+            {"key": "name", "label": "サービス名"},
+            {"key": "price", "label": "料金"},
+            {"key": "description", "label": "説明"},
+        ],
+    },
+    {
+        "id": "blog",
+        "name": "ブログ・情報発信",
+        "icon": "✍️",
+        "description": "ブログ・情報発信サイト",
+        "styles": [
+            {"id": "magazine", "name": "マガジン"},
+            {"id": "simple", "name": "シンプル"},
+            {"id": "modern", "name": "モダン"},
+        ],
+        "color_themes": [
+            {"id": "white", "name": "ホワイト"},
+            {"id": "cream", "name": "クリーム"},
+            {"id": "dark", "name": "ダーク"},
+        ],
+        "fields": [
+            {"key": "name", "label": "サイト名", "required": True},
+            {"key": "description", "label": "サイトの説明", "required": True},
+            {"key": "region", "label": "地域", "required": False},
+        ],
+        "item_fields": [],
+    },
+    {
+        "id": "community",
+        "name": "サークル・団体",
+        "icon": "🧗",
+        "description": "サークル・団体・コミュニティ",
+        "styles": [
+            {"id": "active", "name": "アクティブ"},
+            {"id": "casual", "name": "カジュアル"},
+            {"id": "formal", "name": "フォーマル"},
+        ],
+        "color_themes": [
+            {"id": "orange", "name": "オレンジ"},
+            {"id": "green", "name": "グリーン"},
+            {"id": "blue", "name": "ブルー"},
+        ],
+        "fields": [
+            {"key": "name", "label": "団体名", "required": True},
+            {"key": "description", "label": "活動内容", "required": True},
+            {"key": "region", "label": "活動地域", "required": True},
+        ],
+        "item_fields": [
+            {"key": "name", "label": "活動名"},
+            {"key": "description", "label": "説明"},
+        ],
+    },
+]
 
 
 @router.get("/templates")
 async def list_templates():
-    """Fetch template list from web creator."""
-    async with httpx.AsyncClient(timeout=10.0) as client:
-        response = await client.get(f"{settings.web_creator_base_url}/templates")
-        response.raise_for_status()
-    return response.json()
+    return {"templates": TEMPLATES}
 
 
 # --- Build ---

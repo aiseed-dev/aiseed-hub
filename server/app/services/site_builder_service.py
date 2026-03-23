@@ -4,6 +4,7 @@ import json
 import logging
 import secrets
 from datetime import datetime, timezone
+from pathlib import Path
 
 import anthropic
 import httpx
@@ -15,6 +16,7 @@ from app.models.site import Site, SiteBuild, SiteImage
 
 logger = logging.getLogger(__name__)
 
+PROMPTS_DIR = Path(__file__).parent.parent.parent / "prompts"
 SITES_BASE_URL = "https://sites.aiseed.jp"
 
 
@@ -22,16 +24,15 @@ def generate_build_id() -> str:
     return f"build_{secrets.token_hex(8)}"
 
 
-async def _fetch_prompts(template: str, style: str) -> tuple[str, str]:
-    """Fetch system and style prompts from web creator API."""
-    async with httpx.AsyncClient(timeout=10.0) as client:
-        response = await client.get(
-            f"{settings.web_creator_base_url}/templates/{template}/prompts",
-            params={"style": style},
-        )
-        response.raise_for_status()
-        data = response.json()
-    return data.get("system_prompt", ""), data.get("style_prompt", "")
+def _load_prompt(template: str, style: str) -> tuple[str, str]:
+    """Load system and style prompts for the given template/style combo."""
+    template_dir = PROMPTS_DIR / template
+    system_path = template_dir / "system.md"
+    style_path = template_dir / f"{style}.md"
+
+    system_prompt = system_path.read_text(encoding="utf-8") if system_path.exists() else ""
+    style_prompt = style_path.read_text(encoding="utf-8") if style_path.exists() else ""
+    return system_prompt, style_prompt
 
 
 async def _get_image_urls(db: AsyncSession, maker_id: str, image_ids: list[str]) -> list[str]:
@@ -58,7 +59,7 @@ async def generate_site_html(
 
     Returns dict of {filename: html_content}.
     """
-    system_prompt, style_prompt = await _fetch_prompts(template, style)
+    system_prompt, style_prompt = _load_prompt(template, style)
 
     user_message = f"""以下のサイトデータから HTML ページを生成してください。
 

@@ -242,21 +242,24 @@ aiseed 側のコストは発生しない。
 Claude API の一時的なエラー時は、ユーザーに再試行してもらう。
 サーバー側でのフォールバック生成は行わない（Jinja2 等の別方式を保守しない）。
 
-### テンプレート・プロンプト管理
+### テンプレート指示（プロンプト）
 
-テンプレート定義（フィールド・スタイル・カラー）とプロンプト（system / style）は
-**PC 版 web creator 側で管理**する。hub サーバーはプロキシとして中継するだけ。
+テンプレートごとにスタイル・構成を指示するプロンプトを管理する。
 
 ```
-hub アプリ → hub サーバー → web creator API
-                GET /templates            テンプレート一覧
-                GET /templates/{id}/prompts?style=xxx  プロンプト取得
+aiseed サーバー上のテンプレート指示:
+prompts/
+├── organic-farming/
+│   ├── system.md          # 農園サイト共通の構成指示
+│   ├── natural.md         # ナチュラルスタイル指示
+│   ├── modern.md          # モダンスタイル指示
+│   └── retro.md
+├── cafe/
+│   ├── system.md
+│   ├── warm.md
+│   ├── minimal.md
+│   └── ...
 ```
-
-これにより:
-- テンプレートの追加・修正は web creator 側だけで完結
-- hub サーバーにテンプレート固有のコードが不要
-- PC 版とスマホ版で同じテンプレートを共有
 
 ---
 
