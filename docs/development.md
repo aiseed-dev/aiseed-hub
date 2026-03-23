@@ -110,7 +110,8 @@ server/
 │   │   ├── follower.py      # followers テーブル
 │   │   ├── follow.py        # follows テーブル
 │   │   ├── pageview.py      # pageviews テーブル（時系列）
-│   │   └── notification.py  # notifications テーブル
+│   │   ├── notification.py  # notifications テーブル
+│   │   └── site.py          # sites, site_builds, site_images テーブル
 │   ├── routes/              # API ルーター
 │   │   ├── analytics.py     # POST /analytics/collect, GET summary/realtime
 │   │   ├── auth.py          # POST /auth/signin
@@ -120,15 +121,22 @@ server/
 │   │   ├── discover.py      # GET /discover
 │   │   ├── qr.py            # GET /qr/{id}
 │   │   ├── notify.py        # POST /makers/{id}/notify
-│   │   └── ping.py          # GET /ping
+│   │   ├── ping.py          # GET /ping
+│   │   └── site_builder.py  # サイトビルダー（テンプレート・ビルド・画像アップロード）
 │   ├── services/            # ビジネスロジック
 │   │   ├── auth_service.py
 │   │   ├── analytics_service.py
 │   │   ├── notification_service.py  # 振り分けロジック
 │   │   ├── apns_service.py          # APNs HTTP/2 送信
-│   │   └── fcm_service.py           # FCM HTTP v1 API 送信
+│   │   ├── fcm_service.py           # FCM HTTP v1 API 送信
+│   │   ├── image_service.py         # 画像処理（WebP 変換・リサイズ・EXIF 除去）
+│   │   └── site_builder_service.py  # Claude HTML 生成 + CF Pages デプロイ
 │   └── middleware/
 │       └── auth.py          # Bearer トークン検証
+├── prompts/                 # テンプレート別 Claude プロンプト
+│   ├── organic-farming/     #   system.md + natural.md, modern.md, retro.md
+│   ├── natural-farming/     #   system.md + wabi.md, satoyama.md, earth.md
+│   └── cafe/                #   system.md + warm.md, minimal.md, retro.md
 ├── schema.sql               # 生 SQL スキーマ
 ├── alembic/                 # DB マイグレーション
 ├── tests/                   # pytest テスト
@@ -144,16 +152,29 @@ app/lib/
 ├── main.dart                # エントリポイント、BottomNavigationBar
 ├── models/
 │   ├── maker.dart           # Maker / Product モデル
-│   └── feed_item.dart       # FeedItem / FeedMaker モデル
+│   ├── follower.dart        # Follower モデル
+│   ├── feed_item.dart       # FeedItem / FeedMaker モデル
+│   ├── site_template.dart   # SiteTemplate モデル
+│   └── site_build.dart      # SiteBuild モデル
 ├── screens/
 │   ├── home_screen.dart     # ホーム（フィード）
 │   ├── discover_screen.dart # 発見
+│   ├── create_screen.dart   # 作る（サイトビルダー入口）
 │   ├── notifications_screen.dart
 │   ├── settings_screen.dart
-│   └── maker_profile_screen.dart
+│   ├── maker_profile_screen.dart
+│   └── site_builder/        # サイトビルダーフロー
+│       ├── template_select_screen.dart  # テンプレート選択
+│       ├── basic_info_screen.dart       # 基本情報入力
+│       ├── photo_screen.dart            # 写真追加
+│       ├── design_screen.dart           # デザイン選択
+│       ├── building_screen.dart         # 生成中
+│       └── complete_screen.dart         # 完成
 ├── services/
 │   ├── api_client.dart      # Dio ベースの API クライアント
-│   └── auth_service.dart    # Google Sign-In
+│   ├── auth_service.dart    # Google Sign-In
+│   ├── database_service.dart  # SQLite（sqflite）ローカル DB
+│   └── push_service.dart    # プッシュ通知（APNs / FCM）
 └── widgets/
     ├── maker_card.dart      # 作り手カード
     └── feed_item_card.dart  # フィードアイテムカード
@@ -174,7 +195,7 @@ analytics/
 
 ### スキーマ
 
-8 テーブル構成:
+11 テーブル構成:
 
 | テーブル | 説明 |
 |---|---|
@@ -186,6 +207,9 @@ analytics/
 | `follows` | フォロー関係（多対多） |
 | `pageviews` | アクセスログ（時系列） |
 | `notifications` | 送信済み通知 |
+| `sites` | 体験版で作成されたサイト |
+| `site_builds` | ビルド履歴・状態管理 |
+| `site_images` | アップロード画像 |
 
 ### マイグレーション
 

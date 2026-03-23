@@ -116,6 +116,19 @@ flutter run
 | `DELETE` | `/api/v1/follow/{id}` | フォロー解除 |
 | `GET` | `/api/v1/feed` | フィード |
 
+### サイトビルダー（セッショントークン認証）
+
+| メソッド | パス | 説明 |
+|---|---|---|
+| `GET` | `/api/v1/sites/templates` | テンプレート一覧 |
+| `POST` | `/api/v1/sites/build` | サイト生成（非同期） |
+| `GET` | `/api/v1/sites/builds/{build_id}` | ビルド状態確認 |
+| `POST` | `/api/v1/sites/images/upload` | 画像アップロード |
+| `GET` | `/api/v1/sites/{maker_id}/data` | サイトデータ取得 |
+| `PUT` | `/api/v1/sites/{maker_id}` | サイト更新（非同期） |
+| `DELETE` | `/api/v1/sites/{maker_id}` | サイト削除 |
+| `GET` | `/api/v1/sites/{maker_id}/export` | PC 版エクスポート |
+
 ## 技術スタック
 
 | コンポーネント | 技術 |
@@ -126,6 +139,9 @@ flutter run
 | モバイルアプリ | Flutter (Dart) + Riverpod |
 | 認証 | Google Sign-In / Apple Sign-In |
 | プッシュ通知 | Firebase Cloud Messaging (FCM) |
+| サイト生成 AI | Claude API (Anthropic) |
+| サイトホスティング | Cloudflare Pages (`sites.aiseed.jp`) |
+| 画像処理 | Pillow (WebP 変換、リサイズ、EXIF 除去) |
 | アクセス解析 | a.js (< 2KB, Cookie 不使用) |
 | QR コード | qrcode (Python) |
 | リバースプロキシ | nginx |
@@ -142,6 +158,10 @@ flutter run
 | `SESSION_SECRET` | セッショントークン署名用シークレット |
 | `SITE_TOKEN_SECRET` | サイトトークン生成用シークレット |
 | `FCM_SERVICE_ACCOUNT_PATH` | FCM サービスアカウント JSON パス |
+| `ANTHROPIC_API_KEY` | Claude API キー（サイト生成用） |
+| `CF_ACCOUNT_ID` | Cloudflare アカウント ID |
+| `CF_API_TOKEN` | Cloudflare API トークン |
+| `CF_PAGES_PROJECT` | Cloudflare Pages プロジェクト名 |
 
 詳細は [server/.env.example](server/.env.example) を参照。
 
@@ -175,6 +195,9 @@ sudo nginx -t && sudo systemctl reload nginx
 - [設計書](docs/aiseed-hub.md) — コンセプト・API 仕様・DB スキーマ・画面構成
 - [API リファレンス](docs/api-reference.md) — 全エンドポイントの詳細
 - [開発ガイド](docs/development.md) — 開発環境・コーディング規約・テスト
+- [サイトビルダー仕様](docs/mobile-site-builder.md) — スマホ体験版サイトビルダー
+- [PC 版 web creator 仕様概要](docs/spec-summary.md) — デスクトップ版の概要
+- [実装方針](docs/implementation-plan.md) — フェーズ別の実装計画
 
 ## ライセンス
 
