@@ -1,9 +1,9 @@
-# aiseed web creator 仕様概要
+# aiseed web cowork 仕様概要
 
 ## 何をするツールか
 
-テンプレートを選んでデータを入力するだけで、HTML/CSS/JS の静的サイトを生成・公開できるデスクトップアプリ。
-AI（Claude）がサイトを自律生成する。フレームワーク依存なしの pure HTML 出力。
+AI と一緒にホームページを作るデスクトップアプリ。
+テンプレートを選んでデータを入力するだけで、AI（Claude）が HTML/CSS/JS の静的サイトを自律生成・公開する。フレームワーク依存なしの pure HTML 出力。
 
 ---
 
@@ -173,7 +173,7 @@ QR コードが主な入口のため、検索流入向けの SEO は最小限と
 - 基本的な OGP（タイトル・説明・画像）— SNS シェア用
 - `<title>` / `<meta description>` — 自動生成
 
-以下は **不要**（PC 版 web creator に移行すれば設定可能）:
+以下は **不要**（PC 版 web cowork に移行すれば設定可能）:
 - Google Analytics / GTM
 - 構造化データ
 - ページ単位の noindex

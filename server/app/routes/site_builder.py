@@ -276,7 +276,7 @@ async def build_site(
             "ok": False,
             "error": {
                 "code": "SITE_LIMIT",
-                "message": "1ユーザーにつき1サイトまで作成できます。PC 版 web creator への移行をご検討ください。",
+                "message": "1ユーザーにつき1サイトまで作成できます。PC 版 web cowork への移行をご検討ください。",
             },
         })
 
@@ -518,7 +518,7 @@ async def export_site(
     follower: Follower = Depends(get_current_follower),
     db: AsyncSession = Depends(get_db),
 ):
-    """Export site data for desktop web creator import."""
+    """Export site data for desktop web cowork import."""
     site = await db.get(Site, maker_id)
     if not site or site.follower_id != follower.follower_id:
         raise HTTPException(status_code=404, detail={
@@ -526,7 +526,7 @@ async def export_site(
             "error": {"code": "NOT_FOUND", "message": "サイトが見つかりません"},
         })
 
-    # Return site_data in web creator compatible format
+    # Return site_data in web cowork compatible format
     export_data = {
         "_aiseed": {
             "version": "1.0",

@@ -12,7 +12,7 @@ aiseed hub API の全エンドポイント仕様です。
 
 ### サイトトークン（作り手向け）
 
-aiseed web creator から発行されるトークン。
+aiseed web cowork から発行されるトークン。
 
 ```
 Authorization: Bearer st_xxxxxxxxxxxxxxxx
@@ -597,7 +597,7 @@ https://awa-farm.pages.dev/?ref=qr&p=ninjin
 
 ### `GET /sites/{maker_id}/export`
 
-PC 版 web creator でインポートできる形式でサイトデータをエクスポート。
+PC 版 web cowork でインポートできる形式でサイトデータをエクスポート。
 
 **レスポンス:**
 ```json

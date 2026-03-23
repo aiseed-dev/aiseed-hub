@@ -28,7 +28,7 @@ limiter = Limiter(key_func=get_remote_address)
 app = FastAPI(
     title="aiseed hub API",
     version="0.1.0",
-    description="aiseed web creator で作られたサイトの作り手を応援するプラットフォーム",
+    description="AI と一緒にホームページを作る aiseed web cowork の作り手を応援するプラットフォーム",
     lifespan=lifespan,
 )
 

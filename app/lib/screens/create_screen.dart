@@ -203,7 +203,7 @@ class _CreateScreenState extends State<CreateScreen> {
             subtitle: const Text('独自ドメイン・プラグイン・自由なカスタマイズ'),
             trailing: const Icon(Icons.chevron_right),
             onTap: () {
-              // TODO: Link to web creator download page
+              // TODO: Link to web cowork download page
             },
           ),
         ],

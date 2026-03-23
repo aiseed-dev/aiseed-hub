@@ -26,7 +26,7 @@ pageviews (独立、site_id で makers と論理的に関連)
 
 ### makers
 
-作り手（aiseed web creator でサイトを作った事業者・個人）。
+作り手（aiseed web cowork でサイトを作った事業者・個人）。
 
 | カラム | 型 | 制約 | 説明 |
 |---|---|---|---|
