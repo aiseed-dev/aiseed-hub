@@ -3,12 +3,20 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 
 class AuthService {
-  final GoogleSignIn _googleSignIn = GoogleSignIn(scopes: ['email']);
+  final GoogleSignIn _googleSignIn = GoogleSignIn.instance;
+  bool _initialized = false;
+
+  Future<void> _ensureInitialized() async {
+    if (!_initialized) {
+      await _googleSignIn.initialize();
+      _initialized = true;
+    }
+  }
 
   Future<Map<String, String>?> signInWithGoogle() async {
     try {
-      final account = await _googleSignIn.signIn();
-      if (account == null) return null;
+      await _ensureInitialized();
+      final account = await _googleSignIn.authenticate(scopeHint: ['email']);
       final auth = await account.authentication;
       if (auth.idToken == null) return null;
       return {'provider': 'google', 'id_token': auth.idToken!};
@@ -40,6 +48,7 @@ class AuthService {
   }
 
   Future<void> signOut() async {
+    await _ensureInitialized();
     await _googleSignIn.signOut();
   }
 }
