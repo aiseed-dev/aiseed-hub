@@ -8,6 +8,7 @@ __pycache__/
 # Environment
 .env
 !.env.example
+!defaults.env
 
 # IDE
 .vscode/
