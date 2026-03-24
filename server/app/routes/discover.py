@@ -42,15 +42,18 @@ async def discover(
     result = await db.execute(q)
     makers = result.scalars().all()
 
-    return [
-        {
-            "maker_id": m.maker_id,
-            "name": m.name,
-            "description": m.description,
-            "avatar_url": m.avatar_url,
-            "region": m.region,
-            "category": m.category,
-            "site_url": m.site_url,
-        }
-        for m in makers
-    ]
+    return {
+        "ok": True,
+        "makers": [
+            {
+                "maker_id": m.maker_id,
+                "name": m.name,
+                "description": m.description,
+                "avatar_url": m.avatar_url,
+                "region": m.region,
+                "category": m.category,
+                "site_url": m.site_url,
+            }
+            for m in makers
+        ],
+    }

@@ -77,4 +77,4 @@ async def get_feed(
 
     # Sort by published_at descending and limit
     items.sort(key=lambda x: x.get("published_at") or "", reverse=True)
-    return {"items": items[:limit]}
+    return {"ok": True, "items": items[:limit]}

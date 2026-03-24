@@ -15,6 +15,13 @@ async def get_summary(db: AsyncSession, maker_id: str, days: int = 30) -> dict:
     total_q = select(func.count()).select_from(base.subquery())
     total = (await db.execute(total_q)).scalar() or 0
 
+    # Unique visitors (count distinct anonymous session visitor IDs)
+    uv_q = (
+        select(func.count(func.distinct(Pageview.vid)))
+        .where(Pageview.site_id == maker_id, Pageview.created_at >= since, Pageview.vid.isnot(None))
+    )
+    unique_visitors = (await db.execute(uv_q)).scalar() or 0
+
     # By source
     src_q = (
         select(Pageview.source, func.count().label("cnt"))
@@ -67,6 +74,7 @@ async def get_summary(db: AsyncSession, maker_id: str, days: int = 30) -> dict:
     return {
         "period": f"{days}d",
         "total_views": total,
+        "unique_visitors": unique_visitors,
         "by_source": by_source,
         "by_product": by_product,
         "by_page": by_page,

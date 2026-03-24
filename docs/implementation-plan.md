@@ -8,41 +8,41 @@
 
 ### 🔴 CRITICAL（機能が動かない / 設計と矛盾）
 
-| # | 問題 | ファイル |
-|---|------|---------|
-| C1 | **APNs / FCM サービスが存在しない** — 通知は DB 保存のみで送信されない | `server/app/services/notification_service.py` |
-| C2 | **followers テーブルのスキーマ不一致** — `fcm_token` のみ。`device_token` + `os_type` が必要 | `server/schema.sql`, `server/app/models/follower.py` |
-| C3 | **デバイストークン登録 API がない** — `POST /api/v1/auth/token` が未実装 | `server/app/routes/auth.py` |
-| C4 | **firebase-admin が requirements に残っている** — 設計は SDK 不使用 | `server/requirements.txt` |
-| C5 | **Flutter に Riverpod が残っている** — ProviderScope でラップされている | `app/lib/main.dart:2,9` |
-| C6 | **pubspec.yaml の依存が設計と矛盾** — riverpod, drift, firebase_messaging, build_runner 等 | `app/pubspec.yaml` |
+| # | 状態 | 問題 | ファイル |
+|---|------|------|---------|
+| C1 | ✅ 解決済 | **APNs / FCM サービスが存在しない** | `server/app/services/apns_service.py`, `fcm_service.py` |
+| C2 | ✅ 解決済 | **followers テーブルのスキーマ不一致** | `server/schema.sql`, `server/app/models/follower.py` |
+| C3 | ✅ 解決済 | **デバイストークン登録 API がない** | `server/app/routes/auth.py` |
+| C4 | ✅ 解決済 | **firebase-admin が requirements に残っている** | `server/requirements.txt` |
+| C5 | ✅ 解決済 | **Flutter に Riverpod が残っている** | hub/ で再構築済 |
+| C6 | ✅ 解決済 | **pubspec.yaml の依存が設計と矛盾** | hub/ で再構築済 |
 
 ### 🟡 MEDIUM（セキュリティ・不完全な実装）
 
-| # | 問題 | ファイル |
-|---|------|---------|
-| M1 | **Apple ID トークンの署名検証なし** — `verify_signature: False` で JWT デコード | `server/app/services/auth_service.py:30` |
-| M2 | **セッショントークンの TTL 未チェック** — 90 日期限が設定のみで未実装 | `server/app/middleware/auth.py` |
-| M3 | **Maker 認証が全件走査** — bcrypt 比較を全 maker に対して O(N) | `server/app/middleware/auth.py:24-28` |
-| M4 | **Rate limiting 未適用** — slowapi を import しているが使っていない | `server/app/main.py` |
-| M5 | **APNs / FCM の環境変数が config.py にない** | `server/app/config.py`, `.env.example` |
-| M6 | **API レスポンス形式が不統一** — 一部は `{"ok": true}` なし | 各 routes |
-| M7 | **Flutter に通知サービスがない** — デバイストークン取得・送信の実装なし | `app/lib/services/` |
-| M8 | **Flutter にローカル DB がない** — sqflite 実装なし | `app/lib/services/` |
-| M9 | **認証状態の永続化なし** — アプリ再起動でログアウト | `app/lib/services/auth_service.dart` |
+| # | 状態 | 問題 | ファイル |
+|---|------|------|---------|
+| M1 | ✅ 解決済 | **Apple ID トークンの署名検証なし** | `server/app/services/auth_service.py` |
+| M2 | ✅ 解決済 | **セッショントークンの TTL 未チェック** | JWT の exp クレームで検証済 |
+| M3 | ✅ 解決済 | **Maker 認証が全件走査** | トークン形式 `st_{maker_id}_*` で O(1) |
+| M4 | ✅ 解決済 | **Rate limiting 未適用** | analytics, auth, notify に適用済 |
+| M5 | ✅ 解決済 | **APNs / FCM の環境変数が config.py にない** | `server/app/config.py` |
+| M6 | ✅ 解決済 | **API レスポンス形式が不統一** | 全エンドポイント `{"ok": true}` 統一 |
+| M7 | ✅ 解決済 | **Flutter に通知サービスがない** | `hub/lib/services/push_service.dart` |
+| M8 | ✅ 解決済 | **Flutter にローカル DB がない** | `hub/lib/services/database_service.dart` |
+| M9 | ✅ 解決済 | **認証状態の永続化なし** | sqflite でセッション保存 |
 
 ### 🟢 LOW（未実装だが後回し可）
 
-| # | 問題 | ファイル |
-|---|------|---------|
-| L1 | **Apple Sign-In 未実装**（Flutter 側） | `app/lib/services/auth_service.dart` |
-| L2 | **画面が全てプレースホルダー** — API 連携なし | `app/lib/screens/` 全体 |
-| L3 | **フォローボタンが TODO** | `app/lib/screens/maker_profile_screen.dart:62` |
-| L4 | **テストがほぼゼロ** — ping のみ | `server/tests/` |
-| L5 | **go_router 宣言済み未使用** | `app/pubspec.yaml` |
-| L6 | **cached_network_image 宣言済み未使用** | `app/pubspec.yaml` |
-| L7 | **Alembic マイグレーションが空** | `server/alembic/versions/` |
-| L8 | **analytics の unique_visitors 未実装** | `server/app/services/analytics_service.py` |
+| # | 状態 | 問題 | ファイル |
+|---|------|------|---------|
+| L1 | ✅ 解決済 | **Apple Sign-In 未実装** | `hub/lib/services/auth_service.dart` |
+| L2 | ✅ 解決済 | **画面が全てプレースホルダー** | hub/ で API 連携済 |
+| L3 | ✅ 解決済 | **フォローボタンが TODO** | `hub/lib/screens/maker_profile_screen.dart` |
+| L4 | ✅ 解決済 | **テストがほぼゼロ** | ping, auth, discover, makers, follow, analytics |
+| L5 | ✅ 解決済 | **go_router 宣言済み未使用** | hub/ には含まれない |
+| L6 | ✅ 解決済 | **cached_network_image 宣言済み未使用** | `hub/pubspec.yaml` から削除 |
+| L7 | 🔲 未着手 | **Alembic マイグレーションが空** | `server/alembic/versions/` |
+| L8 | ✅ 解決済 | **analytics の unique_visitors 未実装** | a.js で vid 送信、サーバーで集計 |
 
 ---
 

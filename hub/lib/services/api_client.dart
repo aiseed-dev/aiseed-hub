@@ -93,7 +93,7 @@ class ApiClient {
       'sort': sort,
       'limit': limit,
     });
-    return response.data as List<dynamic>;
+    return (response.data['makers'] as List<dynamic>?) ?? [];
   }
 
   // --- Makers ---
@@ -105,7 +105,7 @@ class ApiClient {
 
   Future<List<dynamic>> listMakers({int limit = 20}) async {
     final response = await _dio.get('/makers', queryParameters: {'limit': limit});
-    return response.data as List<dynamic>;
+    return (response.data['makers'] as List<dynamic>?) ?? [];
   }
 
   // --- Follow ---
