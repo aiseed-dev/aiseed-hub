@@ -8,7 +8,8 @@ __pycache__/
 # Environment
 .env
 !.env.example
-!defaults.env
+config.toml
+!config.example.toml
 
 # IDE
 .vscode/

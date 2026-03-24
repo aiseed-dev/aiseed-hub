@@ -1,8 +1,8 @@
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import BaseSettings, SettingsConfigDict, TomlConfigSettingsSource
 
 
 class Settings(BaseSettings):
-    # --- 非機密（defaults.env からロード） ---
+    # --- 非機密（config.toml からロード） ---
     port: int = 8080
     host: str = "0.0.0.0"
     session_ttl_days: int = 90
@@ -28,9 +28,20 @@ class Settings(BaseSettings):
     anthropic_api_key: str
 
     model_config = SettingsConfigDict(
-        env_file=(".env", "defaults.env"),
+        env_file=".env",
         env_file_encoding="utf-8",
+        toml_file="config.toml",
     )
+
+    @classmethod
+    def settings_customise_sources(cls, settings_cls, **kwargs):
+        """優先順位: 環境変数 > .env > config.toml > コード内デフォルト"""
+        return (
+            kwargs["env_settings"],
+            kwargs["dotenv_settings"],
+            TomlConfigSettingsSource(settings_cls),
+            kwargs["init_settings"],
+        )
 
 
 settings = Settings()

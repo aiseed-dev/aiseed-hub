@@ -1,0 +1,24 @@
+# aiseed-hub サーバー設定（非機密）
+# cp config.example.toml config.toml して環境に合わせて編集してください。
+# 機密情報（DB パスワード、API キー等）は .env に記載してください。
+
+# サーバー
+port = 8080
+host = "0.0.0.0"
+
+# セッション
+session_ttl_days = 90
+
+# APNs（iOS プッシュ通知）
+apns_bundle_id = "jp.aiseed.hub"
+
+# サイト公開（nginx で静的配信）
+sites_dir = "/var/www/aiseed-sites"
+sites_base_url = "https://sites.aiseed.jp"
+
+# 画像保存
+uploads_dir = "/var/www/aiseed-sites/uploads"
+uploads_base_url = "https://sites.aiseed.jp/uploads"
+
+# CORS
+cors_allow_origin = "*"
