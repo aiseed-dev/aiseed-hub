@@ -23,6 +23,7 @@ class CollectPayload(BaseModel):
     pr: str | None = None  # product parameter
     t: int | None = None   # timestamp epoch seconds
     w: int | None = None   # screen width
+    v: str | None = None   # anonymous session visitor id
 
 
 @router.post("/collect", status_code=204)
@@ -35,6 +36,7 @@ async def collect(request: Request, payload: CollectPayload, db: AsyncSession = 
         source=payload.r,
         product=payload.pr,
         screen_w=payload.w,
+        vid=payload.v,
         created_at=datetime.fromtimestamp(payload.t, tz=timezone.utc) if payload.t else None,
     )
     db.add(pageview)
@@ -58,7 +60,7 @@ async def analytics_summary(
         )
     days = int(period.rstrip("d")) if period.endswith("d") else 30
     data = await get_summary(db, maker_id, days)
-    return data
+    return {"ok": True, **data}
 
 
 @router.get("/{maker_id}/realtime")
@@ -74,4 +76,5 @@ async def analytics_realtime(
             content='{"ok":false,"error":{"code":"FORBIDDEN","message":"権限がありません"}}',
             media_type="application/json",
         )
-    return await get_realtime(db, maker_id)
+    data = await get_realtime(db, maker_id)
+    return {"ok": True, **data}

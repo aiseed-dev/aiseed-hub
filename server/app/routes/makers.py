@@ -33,18 +33,21 @@ async def list_makers(
     q = q.limit(limit)
     result = await db.execute(q)
     makers = result.scalars().all()
-    return [
-        {
-            "maker_id": m.maker_id,
-            "name": m.name,
-            "description": m.description,
-            "avatar_url": m.avatar_url,
-            "region": m.region,
-            "category": m.category,
-            "site_url": m.site_url,
-        }
-        for m in makers
-    ]
+    return {
+        "ok": True,
+        "makers": [
+            {
+                "maker_id": m.maker_id,
+                "name": m.name,
+                "description": m.description,
+                "avatar_url": m.avatar_url,
+                "region": m.region,
+                "category": m.category,
+                "site_url": m.site_url,
+            }
+            for m in makers
+        ],
+    }
 
 
 @router.get("/{maker_id}")
@@ -70,6 +73,7 @@ async def get_maker(maker_id: str, db: AsyncSession = Depends(get_db)):
     follower_count = count_result.scalar() or 0
 
     return {
+        "ok": True,
         "maker_id": maker.maker_id,
         "name": maker.name,
         "description": maker.description,
@@ -119,4 +123,4 @@ async def get_followers_stats(
     )
     recent_30d = (await db.execute(month_q)).scalar() or 0
 
-    return {"total": total, "recent_7d": recent_7d, "recent_30d": recent_30d}
+    return {"ok": True, "total": total, "recent_7d": recent_7d, "recent_30d": recent_30d}
